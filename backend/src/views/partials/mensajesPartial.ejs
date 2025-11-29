@@ -1,0 +1,9 @@
+<!-- backend/src/views/partials/mensajesPartial.ejs -->
+
+<% if (typeof mensaje !== "undefined" && mensaje) { %>
+    <div class="alert alert-success"><%= mensaje %></div>
+<% } %>
+
+<% if (typeof error !== "undefined" && error) { %>
+    <div class="alert alert-danger"><%= error %></div>
+<% } %>

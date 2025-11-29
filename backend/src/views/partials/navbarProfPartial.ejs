@@ -1,0 +1,103 @@
+<!-- backend/src/views/partials/navbarProfPartial.ejs -->
+
+<style>
+    /* Sidebar solo en mobile */
+    @media (max-width: 991px) {
+        #sidebarProf {
+            position: fixed;
+            top: 0;
+            left: -260px;
+            width: 260px;
+            height: 100%;
+            background-color: #0d6efd;
+            padding-top: 60px;
+            transition: left 0.3s ease;
+            z-index: 2000;
+        }
+
+        #sidebarProf a {
+            color: white;
+            display: block;
+            padding: 12px 20px;
+            text-decoration: none;
+            border-bottom: 1px solid rgba(255,255,255,0.2);
+        }
+
+        #sidebarProf a:hover {
+            background-color: rgba(0,0,0,0.2);
+        }
+
+        #overlayProf {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.4);
+            display: none;
+            z-index: 1500;
+        }
+    }
+
+    @media (min-width: 992px) {
+        #btnHamburguesaProf {
+            display: none;
+        }
+        #sidebarProf {
+            display: none;
+        }
+        #overlayProf {
+            display: none;
+        }
+    }
+</style>
+
+
+<!-- NAVBAR DESKTOP -->
+<nav class="navbar navbar-expand-lg navbar-dark bg-primary px-3 d-none d-lg-flex">
+    <a class="navbar-brand" href="/profesional/dashboard">
+        BarberPoint Profesional
+    </a>
+
+    <div class="collapse navbar-collapse show">
+        <ul class="navbar-nav me-auto">
+
+            <li class="nav-item"><a class="nav-link" href="/profesional/dashboard">Dashboard</a></li>
+            <li class="nav-item"><a class="nav-link" href="/profesional/estadisticas">Estadisticas</a></li>
+
+        </ul>
+
+        <a href="/usuario/logout" class="btn btn-outline-light">Salir</a>
+    </div>
+</nav>
+
+
+<!-- NAVBAR MOBILE -->
+<nav class="navbar navbar-dark bg-primary px-3 d-lg-none">
+    <button id="btnHamburguesaProf" class="btn btn-outline-light" onclick="abrirSidebarProf()">☰</button>
+    <span class="navbar-brand ms-2">Profesional</span>
+</nav>
+
+
+<!-- SIDEBAR MOBILE -->
+<div id="sidebarProf">
+    <a href="/profesional/dashboard">Dashboard</a>
+    <a href="/profesional/registrar">Registrar atencion</a>
+    <a href="/profesional/estadisticas">Estadisticas</a>
+    <a href="/usuario/logout">Cerrar sesion</a>
+</div>
+
+<div id="overlayProf" onclick="cerrarSidebarProf()"></div>
+
+
+<script>
+    function abrirSidebarProf() {
+        document.getElementById("sidebarProf").style.left = "0px";
+        document.getElementById("overlayProf").style.display = "block";
+    }
+
+    function cerrarSidebarProf() {
+        document.getElementById("sidebarProf").style.left = "-260px";
+        document.getElementById("overlayProf").style.display = "none";
+    }
+</script>

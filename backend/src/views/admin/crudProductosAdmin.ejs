@@ -1,0 +1,185 @@
+<!-- backend/src/views/admin/crudProductosAdmin.ejs -->
+
+<%- include("../layout/header.ejs") %>
+<%- include("../partials/navbarAdminPartial.ejs") %>
+
+<div class="container mt-4">
+
+    <h1>Gestion de Productos</h1>
+
+    <hr>
+
+    <!-- ========================= -->
+    <!--  LISTADO DE PRODUCTOS     -->
+    <!-- ========================= -->
+    <h3>Productos existentes</h3>
+
+    <table class="table table-bordered text-center">
+        <thead class="table-dark">
+            <tr>
+                <th>ID</th>
+                <th>Imagen</th> <!-- NUEVA COLUMNA -->
+                <th>Nombre</th>
+                <th>Categoria</th>
+                <th>Precio</th>
+                <th>Activo</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            <% productos.forEach(p => { %>
+                <tr>
+                    <td><%= p.id %></td>
+
+                    <!-- MINIATURA DE LA IMAGEN -->
+                    <td>
+                        <% if (p.imagen) { %>
+                            <img src="/uploads/<%= p.imagen %>" width="60" class="rounded">
+                        <% } else { %>
+                            <span class="text-muted">Sin imagen</span>
+                        <% } %>
+                    </td>
+
+                    <td><%= p.nombreProducto %></td>
+                    <td><%= p.categoria %></td>
+                    <td>$<%= p.precio %></td>
+                    <td><%= p.activo ? "Sí" : "No" %></td>
+
+                    <td>
+
+                        <!-- BOTÓN EDITAR -->
+                        <button class="btn btn-warning btn-sm"
+                            data-bs-toggle="modal"
+                            data-bs-target="#modalEditarProd<%= p.id %>">
+                            Editar
+                        </button>
+
+                        <!-- BOTON ELIMINAR -->
+                        <form action="/api/productos/eliminar/<%= p.id %>" method="POST" class="d-inline">
+                            <button class="btn btn-danger btn-sm"
+                                onclick="return confirm('¿Seguro deseas eliminar este producto?')">
+                                Borrar
+                            </button>
+                        </form>
+
+                    </td>
+                </tr>
+
+                <!-- ========================= -->
+                <!--      MODAL DE EDICION      -->
+                <!-- ========================= -->
+                <div class="modal fade" id="modalEditarProd<%= p.id %>" tabindex="-1">
+                    <div class="modal-dialog">
+                        <div class="modal-content">
+
+                            <div class="modal-header">
+                                <h5 class="modal-title">Editar Producto</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                            </div>
+
+                            <form action="/api/productos/editar/<%= p.id %>" method="POST" enctype="multipart/form-data">
+                                <div class="modal-body">
+
+                                    <div class="mb-3">
+                                        <label class="form-label">Nombre del producto:</label>
+                                        <input
+                                            type="text"
+                                            name="nombreProducto"
+                                            class="form-control"
+                                            value="<%= p.nombreProducto %>"
+                                            required>
+                                    </div>
+
+                                    <div class="mb-3">
+                                        <label class="form-label">Categoria:</label>
+                                        <input
+                                            type="text"
+                                            name="categoria"
+                                            class="form-control"
+                                            value="<%= p.categoria %>"
+                                            required>
+                                    </div>
+
+                                    <div class="mb-3">
+                                        <label class="form-label">Precio:</label>
+                                        <input
+                                            type="number"
+                                            name="precio"
+                                            class="form-control"
+                                            value="<%= p.precio %>"
+                                            required>
+                                    </div>
+
+                                    <div class="mb-3">
+                                        <label class="form-label">Stock:</label>
+                                        <input
+                                            type="number"
+                                            name="stock"
+                                            class="form-control"
+                                            value="<%= p.stock %>">
+                                    </div>
+
+                                    <div class="mb-3">
+                                        <label class="form-label">Nueva imagen (opcional):</label>
+                                        <input type="file" name="imagen" class="form-control">
+                                    </div>
+
+                                </div>
+
+                                <div class="modal-footer">
+                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                                    <button type="submit" class="btn btn-primary">Guardar cambios</button>
+                                </div>
+                            </form>
+
+                        </div>
+                    </div>
+                </div>
+                <!-- FIN MODAL -->
+
+            <% }) %>
+        </tbody>
+    </table>
+
+    <hr class="my-5">
+
+    <!-- ========================= -->
+    <!--  FORMULARIO DE ALTA       -->
+    <!-- ========================= -->
+    <h3>Agregar Producto</h3>
+
+    <form action="/api/productos/crear" method="POST" enctype="multipart/form-data">
+
+        <div class="mb-3">
+            <label class="form-label">Nombre del producto:</label>
+            <input type="text" name="nombreProducto" class="form-control" required>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Categoria:</label>
+            <input type="text" name="categoria" class="form-control" required>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Precio:</label>
+            <input type="number" name="precio" class="form-control" required>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Stock:</label>
+            <input type="number" name="stock" class="form-control">
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Imagen:</label>
+            <input type="file" name="imagen" class="form-control">
+        </div>
+
+        <button class="btn btn-success" type="submit">Guardar</button>
+
+    </form>
+
+</div>
+
+<%- include("../layout/footer.ejs") %>

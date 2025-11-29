@@ -1,0 +1,75 @@
+<!-- backend/src/views/admin/estadisticasAdmin.ejs -->
+
+<%- include("../layout/header.ejs") %>
+<%- include("../partials/navbarAdminPartial.ejs") %>
+
+<div class="container mt-4">
+
+    <h1>Estadisticas Generales</h1>
+    <p>Datos basados en ventas reales del sistema.</p>
+
+    <hr>
+
+    <!-- TOTAL VENTAS -->
+    <h4>Total de ventas del sistema</h4>
+    <p><strong>$ <%= totalVentas %></strong></p>
+
+    <hr>
+
+    <!-- PROFESIONALES QUE MAS FACTURAN -->
+    <h4>Profesionales que más facturan</h4>
+    <ul>
+        <% profMasFacturan.forEach(p => { %>
+            <li><strong><%= p.nombre %></strong> - $<%= p.totalFacturado %></li>
+        <% }) %>
+
+        <% if (profMasFacturan.length === 0) { %>
+            <li>No hay ventas registradas aún.</li>
+        <% } %>
+    </ul>
+
+    <hr>
+
+    <!-- SERVICIOS MAS VENDIDOS -->
+    <h4>Servicios más pedidos</h4>
+    <ul>
+        <% serviciosMasVendidos.forEach(s => { %>
+            <li><%= s.nombre %> - <%= s.cantidad %> veces</li>
+        <% }) %>
+
+        <% if (serviciosMasVendidos.length === 0) { %>
+            <li>No hay servicios vendidos aún.</li>
+        <% } %>
+    </ul>
+
+    <hr>
+
+    <!-- PRODUCTOS MAS USADOS -->
+    <h4>Productos más vendidos</h4>
+    <ul>
+        <% productosMasVendidos.forEach(p => { %>
+            <li><%= p.nombre %> - <%= p.cantidad %> usos</li>
+        <% }) %>
+
+        <% if (productosMasVendidos.length === 0) { %>
+            <li>No hay productos vendidos aún.</li>
+        <% } %>
+    </ul>
+
+    <hr>
+
+    <!-- TOTAL POR PROFESIONAL -->
+    <h4>Total facturado por cada profesional</h4>
+    <ul>
+        <% totalPorProfesional.forEach(p => { %>
+            <li><%= p.nombre %> - $<%= p.total %></li>
+        <% }) %>
+
+        <% if (totalPorProfesional.length === 0) { %>
+            <li>No hay ventas registradas.</li>
+        <% } %>
+    </ul>
+
+</div>
+
+<%- include("../layout/footer.ejs") %>

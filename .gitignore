@@ -1,0 +1,22 @@
+# Node
+node_modules/
+npm-debug.log
+pnpm-lock.yaml
+.yarn/
+
+# Env files
+.env
+backend/.env
+frontend/.env
+
+# Sistema
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+
+# Build
+dist/
+build/

@@ -1,0 +1,49 @@
+<!-- backend/src/views/admin/dashboardAdmin.ejs -->
+
+<%- include("../layout/header.ejs") %>
+<%- include("../partials/navbarAdminPartial.ejs") %>
+
+<div class="container mt-4">
+
+    <h1>Panel del Administrador</h1>
+    <p>Bienvenido al panel general del sistema BarberPoint.</p>
+
+    <hr>
+
+    <div class="row">
+
+        <div class="col-md-4">
+            <div class="card p-3 shadow-sm">
+                <h4>Productos</h4>
+                <p>Gestion de productos del sistema.</p>
+                <a href="/admin/productos" class="btn btn-primary">Ir</a>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card p-3 shadow-sm">
+                <h4>Profesionales</h4>
+                <p>Gestionar usuarios profesionales.</p>
+                <a href="/admin/profesionales" class="btn btn-primary">Ir</a>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card p-3 shadow-sm">
+                <h4>Servicios</h4>
+                <p>Gestion de servicios de la barberia.</p>
+                <a href="/admin/servicios" class="btn btn-primary">Ir</a>
+            </div>
+        </div>
+
+    </div>
+
+    <hr>
+
+    <a href="/admin/estadisticas" class="btn btn-secondary">
+        Ver estadisticas
+    </a>
+
+</div>
+
+<%- include("../layout/footer.ejs") %>

@@ -1,0 +1,16 @@
+<!-- backend/src/views/errores/errorImagen.ejs -->
+
+<%- include("../layout/header.ejs") %>
+
+<div class="container mt-4">
+    <div class="alert alert-danger">
+        <h4>Error al subir la imagen</h4>
+        <p><%= mensaje %></p>
+    </div>
+
+    <a href="javascript:history.back()" class="btn btn-secondary">
+        Volver
+    </a>
+</div>
+
+<%- include("../layout/footer.ejs") %>

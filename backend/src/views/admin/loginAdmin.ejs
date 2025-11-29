@@ -1,0 +1,33 @@
+<!-- backend/src/views/admin/loginAdmin.ejs -->
+
+<%- include("../layout/header.ejs") %>
+
+<div class="container mt-5" style="max-width: 450px;">
+
+    <h2 class="mb-4">Login</h2>
+
+    <% if (typeof error !== "undefined") { %>
+        <div class="alert alert-danger"><%= error %></div>
+    <% } %>
+
+    <form action="/admin/login" method="POST">
+
+        <div class="mb-3">
+            <label class="form-label">Correo:</label>
+            <input type="email" name="correo" class="form-control" required>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Contrasena:</label>
+            <input type="password" name="contrasena" class="form-control" required>
+        </div>
+
+        <button class="btn btn-primary w-100" type="submit">
+            Ingresar
+        </button>
+
+    </form>
+
+</div>
+
+<%- include("../layout/footer.ejs") %>

@@ -1,0 +1,31 @@
+<!-- backend/src/views/profesional/estadisticasProf.ejs -->
+
+<%- include("../layout/header.ejs") %>
+<%- include("../partials/navbarProfPartial.ejs") %>
+
+<div class="container mt-4">
+    <h1>Estadisticas del Profesional</h1>
+
+    <p>Esta pagina muestra estadisticas basicas sobre las ventas del profesional.</p>
+
+    <hr>
+
+    <h4>Servicios mas realizados</h4>
+    <ul>
+        <% serviciosMasVendidos.forEach(item => { %>
+            <li><%= item.nombre %> - <%= item.cantidad %> veces</li>
+        <% }) %>
+    </ul>
+
+    <hr>
+
+    <h4>Productos mas utilizados</h4>
+    <ul>
+        <% productosMasUsados.forEach(item => { %>
+            <li><%= item.nombre %> - <%= item.cantidad %> usos</li>
+        <% }) %>
+    </ul>
+
+</div>
+
+<%- include("../layout/footer.ejs") %>

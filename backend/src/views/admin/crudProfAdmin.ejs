@@ -1,0 +1,177 @@
+<!-- backend/src/views/admin/crudProfAdmin.ejs -->
+
+<%- include("../layout/header.ejs") %>
+<%- include("../partials/navbarAdminPartial.ejs") %>
+
+<div class="container mt-4">
+
+    <h1>Gestion de Profesionales</h1>
+    <hr>
+
+    <!-- ========================= -->
+    <!--   LISTA DE PROFESIONALES  -->
+    <!-- ========================= -->
+    <h3>Profesionales registrados</h3>
+
+    <table class="table table-bordered text-center">
+        <thead class="table-dark">
+            <tr>
+                <th>ID</th>
+                <th>Foto</th>      <!-- NUEVA COLUMNA -->
+                <th>Nombre</th>
+                <th>Correo</th>
+                <th>Activo</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            <% profesionales.forEach(p => { %>
+                <tr>
+                    <td><%= p.id %></td>
+
+                    <!-- FOTO DEL PROFESIONAL -->
+                    <td>
+                        <% if (p.fotoUsuario) { %>
+                            <img src="/uploads/<%= p.fotoUsuario %>" width="60" class="rounded">
+                        <% } else { %>
+                            <span class="text-muted">Sin foto</span>
+                        <% } %>
+
+                    </td>
+
+                    <td><%= p.nombreUsuario %></td>
+                    <td><%= p.correo %></td>
+                    <td><%= p.activo ? "Sí" : "No" %></td>
+
+                    <!-- ACCIONES -->
+                    <td>
+
+                        <!-- BOTON EDITAR -->
+                        <button class="btn btn-warning btn-sm"
+                            data-bs-toggle="modal"
+                            data-bs-target="#modalEditar<%= p.id %>">
+                            Editar
+                        </button>
+
+                        <!-- BOTON ELIMINAR -->
+                        <form action="/usuario/eliminar/<%= p.id %>" method="POST" class="d-inline">
+                            <button class="btn btn-danger btn-sm" onclick="return confirm('¿Seguro de eliminar?')">
+                                Borrar
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+
+                <!-- ========================= -->
+                <!--      MODAL DE EDICION      -->
+                <!-- ========================= -->
+                <div class="modal fade" id="modalEditar<%= p.id %>" tabindex="-1">
+                    <div class="modal-dialog">
+                        <div class="modal-content">
+
+                            <div class="modal-header">
+                                <h5 class="modal-title">Editar Profesional</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                            </div>
+
+                            <form action="/usuario/editar/<%= p.id %>" method="POST" enctype="multipart/form-data">
+                                <div class="modal-body">
+
+                                    <div class="mb-3">
+                                        <label class="form-label">Nombre:</label>
+                                        <input
+                                            type="text"
+                                            name="nombreUsuario"
+                                            class="form-control"
+                                            value="<%= p.nombreUsuario %>"
+                                            required
+                                        >
+                                    </div>
+
+                                    <div class="mb-3">
+                                        <label class="form-label">Correo:</label>
+                                        <input
+                                            type="email"
+                                            name="correo"
+                                            class="form-control"
+                                            value="<%= p.correo %>"
+                                            required
+                                        >
+                                    </div>
+
+                                    <div class="mb-3">
+                                        <label class="form-label">Contrasena (si querés cambiarla):</label>
+                                        <input
+                                            type="password"
+                                            name="contrasena"
+                                            class="form-control"
+                                        >
+                                    </div>
+
+                                    <!-- INPUT DE FOTO -->
+                                    <div class="mb-3">
+                                        <label class="form-label">Nueva foto (opcional):</label>
+                                        <input
+                                            type="file"
+                                            name="imagen"
+                                            class="form-control"
+                                        >
+                                    </div>
+
+                                </div>
+
+                                <div class="modal-footer">
+                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                                    <button type="submit" class="btn btn-primary">Guardar cambios</button>
+                                </div>
+                            </form>
+
+                        </div>
+                    </div>
+                </div>
+                <!-- FIN MODAL -->
+
+            <% }) %>
+        </tbody>
+    </table>
+
+    <hr class="my-5">
+
+    <!-- ========================= -->
+    <!--     FORMULARIO DE ALTA    -->
+    <!-- ========================= -->
+    <h3>Crear Profesional</h3>
+
+    <!-- RUTA CORRECTA para crear profesional -->
+    <form action="/usuario/crear" method="POST" enctype="multipart/form-data">
+
+        <div class="mb-3">
+            <label class="form-label">Nombre:</label>
+            <input type="text" name="nombreUsuario" class="form-control" required>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Correo:</label>
+            <input type="email" name="correo" class="form-control" required>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Contrasena:</label>
+            <input type="password" name="contrasena" class="form-control" required>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Foto (opcional):</label>
+            <input type="file" name="imagen" class="form-control">
+        </div>
+
+        <!-- Campo obligatorio para indicar que el usuario es profesional -->
+        <input type="hidden" name="rol" value="profesional">
+
+        <button class="btn btn-success" type="submit">Crear</button>
+    </form>
+
+</div>
+
+<%- include("../layout/footer.ejs") %>

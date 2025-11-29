@@ -1,0 +1,108 @@
+<!-- backend/src/views/partials/navbarAdminPartial.ejs -->
+
+<style>
+    /* Sidebar solo en mobile */
+    @media (max-width: 991px) {
+        #sidebarAdmin {
+            position: fixed;
+            top: 0;
+            left: -260px;
+            width: 260px;
+            height: 100%;
+            background-color: #212529;
+            padding-top: 60px;
+            transition: left 0.3s ease;
+            z-index: 2000;
+        }
+
+        #sidebarAdmin a {
+            color: white;
+            display: block;
+            padding: 12px 20px;
+            text-decoration: none;
+            border-bottom: 1px solid #343a40;
+        }
+
+        #sidebarAdmin a:hover {
+            background-color: #343a40;
+        }
+
+        #overlayAdmin {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.4);
+            display: none;
+            z-index: 1500;
+        }
+    }
+
+    /* Ocultar el botón hamburguesa en pantallas grandes */
+    @media (min-width: 992px) {
+        #btnHamburguesaAdmin {
+            display: none;
+        }
+        #sidebarAdmin {
+            display: none;
+        }
+        #overlayAdmin {
+            display: none;
+        }
+    }
+</style>
+
+
+<!-- NAVBAR DESKTOP (visible en pantallas grandes) -->
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark px-3 d-none d-lg-flex">
+    <a class="navbar-brand" href="/admin/">BarberPoint Admin</a>
+
+    <div class="collapse navbar-collapse show">
+        <ul class="navbar-nav me-auto">
+
+            <li class="nav-item"><a class="nav-link" href="/admin/">Dashboard</a></li>
+            <li class="nav-item"><a class="nav-link" href="/admin/productos">Productos</a></li>
+            <li class="nav-item"><a class="nav-link" href="/admin/profesionales">Profesionales</a></li>
+            <li class="nav-item"><a class="nav-link" href="/admin/servicios">Servicios</a></li>
+            <li class="nav-item"><a class="nav-link" href="/admin/estadisticas">Estadisticas</a></li>
+
+        </ul>
+
+        <a href="/usuario/logout" class="btn btn-outline-light">Salir</a>
+    </div>
+</nav>
+
+
+<!-- NAVBAR MOBILE (hamburguesa) -->
+<nav class="navbar navbar-dark bg-dark px-3 d-lg-none">
+    <button id="btnHamburguesaAdmin" class="btn btn-outline-light" onclick="abrirSidebarAdmin()">☰</button>
+    <span class="navbar-brand ms-2">Admin</span>
+</nav>
+
+
+<!-- SIDEBAR MOBILE -->
+<div id="sidebarAdmin">
+    <a href="/admin/">Dashboard</a>
+    <a href="/admin/productos">Productos</a>
+    <a href="/admin/profesionales">Profesionales</a>
+    <a href="/admin/servicios">Servicios</a>
+    <a href="/admin/estadisticas">Estadisticas</a>
+    <a href="/usuario/logout">Cerrar sesion</a>
+</div>
+
+<!-- CAPA OSCURA -->
+<div id="overlayAdmin" onclick="cerrarSidebarAdmin()"></div>
+
+
+<script>
+    function abrirSidebarAdmin() {
+        document.getElementById("sidebarAdmin").style.left = "0px";
+        document.getElementById("overlayAdmin").style.display = "block";
+    }
+
+    function cerrarSidebarAdmin() {
+        document.getElementById("sidebarAdmin").style.left = "-260px";
+        document.getElementById("overlayAdmin").style.display = "none";
+    }
+</script>

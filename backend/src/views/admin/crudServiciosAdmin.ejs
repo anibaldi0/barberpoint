@@ -1,0 +1,151 @@
+<!-- backend/src/views/admin/crudServiciosAdmin.ejs -->
+
+<%- include("../layout/header.ejs") %>
+<%- include("../partials/navbarAdminPartial.ejs") %>
+
+<div class="container mt-4">
+
+    <h1>Gestion de Servicios</h1>
+    <hr>
+
+    <!-- ========================= -->
+    <!--   LISTA DE SERVICIOS      -->
+    <!-- ========================= -->
+    <h3>Servicios disponibles</h3>
+
+    <table class="table table-bordered text-center">
+        <thead class="table-dark">
+            <tr>
+                <th>ID</th>
+                <th>Imagen</th>
+                <th>Servicio</th>
+                <th>Precio Base</th>
+                <th>Activo</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            <% servicios.forEach(s => { %>
+                <tr>
+                    <td><%= s.id %></td>
+
+                    <!-- MINIATURA -->
+                    <td>
+                        <% if (s.imagen) { %>
+                            <img src="/uploads/<%= s.imagen %>" width="60" class="rounded">
+                        <% } else { %>
+                            <span class="text-muted">Sin imagen</span>
+                        <% } %>
+                    </td>
+
+                    <td><%= s.nombreServicio %></td>
+                    <td>$<%= s.precioBase %></td>
+                    <td><%= s.activo ? "Sí" : "No" %></td>
+
+                    <td>
+                        <!-- BOTON EDITAR -->
+                        <button class="btn btn-warning btn-sm"
+                            data-bs-toggle="modal"
+                            data-bs-target="#modalEditarServ<%= s.id %>">
+                            Editar
+                        </button>
+
+                        <!-- BOTON BORRAR -->
+                        <form action="/api/servicios/eliminar/<%= s.id %>" method="POST" class="d-inline">
+                            <button class="btn btn-danger btn-sm"
+                                onclick="return confirm('¿Seguro deseas eliminar este servicio?')">
+                                Borrar
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+            <% }) %>
+        </tbody>
+    </table>
+
+    <!-- ========================= -->
+    <!--   MODALES EDITAR (AFUERA) -->
+    <!-- ========================= -->
+
+    <% servicios.forEach(s => { %>
+    <div class="modal fade" id="modalEditarServ<%= s.id %>" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+
+                <div class="modal-header">
+                    <h5 class="modal-title">Editar Servicio</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+
+                <form action="/api/servicios/editar/<%= s.id %>" method="POST" enctype="multipart/form-data">
+                    <div class="modal-body">
+
+                        <div class="mb-3">
+                            <label class="form-label">Nombre del servicio:</label>
+                            <input
+                                type="text"
+                                name="nombreServicio"
+                                class="form-control"
+                                value="<%= s.nombreServicio %>"
+                                required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Precio base:</label>
+                            <input
+                                type="number"
+                                name="precioBase"
+                                class="form-control"
+                                value="<%= s.precioBase %>"
+                                required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Nueva imagen (opcional):</label>
+                            <input type="file" name="imagen" class="form-control">
+                        </div>
+
+                    </div>
+
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="submit" class="btn btn-primary">Guardar cambios</button>
+                    </div>
+                </form>
+
+            </div>
+        </div>
+    </div>
+    <% }) %>
+
+    <hr class="my-5">
+
+    <!-- ========================= -->
+    <!--   FORMULARIO DE ALTA      -->
+    <!-- ========================= -->
+    <h3>Agregar Servicio</h3>
+
+    <form action="/api/servicios" method="POST" enctype="multipart/form-data">
+
+        <div class="mb-3">
+            <label class="form-label">Nombre del servicio:</label>
+            <input type="text" name="nombreServicio" class="form-control" required>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Precio base:</label>
+            <input type="number" name="precioBase" class="form-control" required>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Imagen:</label>
+            <input type="file" name="imagen" class="form-control">
+        </div>
+
+        <button class="btn btn-success" type="submit">Guardar</button>
+    </form>
+
+</div>
+
+<%- include("../layout/footer.ejs") %>

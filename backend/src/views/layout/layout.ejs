@@ -1,0 +1,35 @@
+<!-- backend/src/views/layout/layout.ejs -->
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title><%= titulo %></title>
+
+    <!-- Viewport requerido para responsive -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <!-- CSS general -->
+    <link rel="stylesheet" href="/public/style.css">
+</head>
+
+<body>
+
+    <!-- Header global -->
+    <%- include("header.ejs") %>
+
+    <!-- Navbar dinamico (admin o profesional) -->
+    <% if (navbar) { %>
+        <%- include(navbar) %>
+    <% } %>
+
+    <!-- Contenido principal -->
+    <main>
+        <%- body %>
+    </main>
+
+    <!-- Footer global -->
+    <%- include("footer.ejs") %>
+
+</body>
+</html>

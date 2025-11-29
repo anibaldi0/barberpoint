@@ -1,0 +1,109 @@
+<!-- backend/src/views/profesional/dashboardProf.ejs -->
+
+<%- include("../layout/header.ejs") %>
+<%- include("../partials/navbarProfPartial.ejs") %>
+
+<div class="container mt-4">
+
+    <h1>Panel del Profesional</h1>
+    <h5 class="text-muted">Bienvenido, <%= nombreProfesional %></h5>
+
+    <hr>
+
+    <!-- ======================== -->
+    <!--     TICKET ACTUAL        -->
+    <!-- ======================== -->
+
+    <% if (ticketActual) { %>
+
+        <div class="card shadow-lg mb-4 border-success">
+            <div class="card-body">
+
+                <h3 class="text-success">Atendiendo a <%= ticketActual.cliente %></h3>
+                <p class="mb-1"><strong>Ticket:</strong> #<%= ticketActual.id %></p>
+
+                <p><strong>Productos:</strong>
+                    <% if (ticketActual.productos.length === 0) { %>
+                        <span class="text-muted">Ninguno</span>
+                    <% } else { %>
+                        <% ticketActual.productos.forEach(p => { %>
+                            <span class="badge bg-primary me-1"><%= p.nombre || p %></span>
+                        <% }) %>
+                    <% } %>
+                </p>
+
+                <p><strong>Servicios:</strong>
+                    <% if (ticketActual.servicios.length === 0) { %>
+                        <span class="text-muted">Ninguno</span>
+                    <% } else { %>
+                        <% ticketActual.servicios.forEach(s => { %>
+                            <span class="badge bg-success me-1"><%= s.nombre || s %></span>
+                        <% }) %>
+                    <% } %>
+                </p>
+
+                <form method="POST" action="/profesional/atencion/finalizar/<%= ticketActual.id %>">
+                    <button class="btn btn-success btn-lg w-100">Finalizar servicio</button>
+                </form>
+
+            </div>
+        </div>
+
+        <hr>
+
+    <% } %>
+
+    <!-- ======================== -->
+    <!--   COLA DE PENDIENTES     -->
+    <!-- ======================== -->
+
+    <h4>Cola de clientes</h4>
+
+    <% if (colaPendiente.length === 0) { %>
+
+        <div class="alert alert-info">No hay clientes en cola.</div>
+
+    <% } else { %>
+
+        <div class="row">
+
+            <% colaPendiente.forEach(t => { %>
+
+                <div class="col-md-4">
+                    <div class="card shadow-sm mb-3">
+                        <div class="card-body">
+
+                            <h5 class="card-title"><%= t.cliente %></h5>
+                            <p class="small text-muted">Ticket #<%= t.id %></p>
+
+                            <% if (!ticketActual) { %>
+                                <!-- Se puede tomar -->
+                                <form method="POST" action="/profesional/atencion/tomar/<%= t.id %>">
+                                    <button class="btn btn-primary w-100 btn-sm">
+                                        Tomar cliente
+                                    </button>
+                                </form>
+                            <% } else { %>
+                                <!-- Ya hay uno tomado -->
+                                <button class="btn btn-secondary w-100 btn-sm" disabled>
+                                    Ocupado
+                                </button>
+                            <% } %>
+
+                        </div>
+                    </div>
+                </div>
+
+            <% }) %>
+
+        </div>
+
+    <% } %>
+
+</div>
+
+<script>
+    setTimeout(() => { window.location.reload(); }, 5000);
+</script>
+
+<%- include("../layout/footer.ejs") %>
