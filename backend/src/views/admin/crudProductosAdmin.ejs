@@ -6,22 +6,22 @@
 <div class="container mt-4">
 
     <h1>Gestion de Productos</h1>
-
     <hr>
 
-    <!-- ========================= -->
-    <!--  LISTADO DE PRODUCTOS     -->
-    <!-- ========================= -->
+    <!-- ========================================== -->
+    <!-- LISTADO DE PRODUCTOS EXISTENTES            -->
+    <!-- ========================================== -->
     <h3>Productos existentes</h3>
 
     <table class="table table-bordered text-center">
         <thead class="table-dark">
             <tr>
                 <th>ID</th>
-                <th>Imagen</th> <!-- NUEVA COLUMNA -->
+                <th>Imagen</th>
                 <th>Nombre</th>
                 <th>Categoria</th>
                 <th>Precio</th>
+                <th>Stock</th>
                 <th>Activo</th>
                 <th>Acciones</th>
             </tr>
@@ -32,7 +32,6 @@
                 <tr>
                     <td><%= p.id %></td>
 
-                    <!-- MINIATURA DE LA IMAGEN -->
                     <td>
                         <% if (p.imagen) { %>
                             <img src="/uploads/<%= p.imagen %>" width="60" class="rounded">
@@ -44,31 +43,30 @@
                     <td><%= p.nombreProducto %></td>
                     <td><%= p.categoria %></td>
                     <td>$<%= p.precio %></td>
-                    <td><%= p.activo ? "Sí" : "No" %></td>
+                    <td><%= p.stock ? "si" : "no" %></td>
+                    <td><%= p.activo ? "Si" : "No" %></td>
 
                     <td>
-
-                        <!-- BOTÓN EDITAR -->
                         <button class="btn btn-warning btn-sm"
                             data-bs-toggle="modal"
                             data-bs-target="#modalEditarProd<%= p.id %>">
                             Editar
                         </button>
 
-                        <!-- BOTON ELIMINAR -->
                         <form action="/api/productos/eliminar/<%= p.id %>" method="POST" class="d-inline">
                             <button class="btn btn-danger btn-sm"
-                                onclick="return confirm('¿Seguro deseas eliminar este producto?')">
+                                onclick="return confirm('Seguro deseas eliminar este producto?')">
                                 Borrar
                             </button>
                         </form>
-
                     </td>
                 </tr>
 
-                <!-- ========================= -->
-                <!--      MODAL DE EDICION      -->
-                <!-- ========================= -->
+
+
+                <!-- ========================================== -->
+                <!-- MODAL EDITAR PRODUCTO                      -->
+                <!-- ========================================== -->
                 <div class="modal fade" id="modalEditarProd<%= p.id %>" tabindex="-1">
                     <div class="modal-dialog">
                         <div class="modal-content">
@@ -81,45 +79,69 @@
                             <form action="/api/productos/editar/<%= p.id %>" method="POST" enctype="multipart/form-data">
                                 <div class="modal-body">
 
-                                    <div class="mb-3">
-                                        <label class="form-label">Nombre del producto:</label>
-                                        <input
-                                            type="text"
-                                            name="nombreProducto"
-                                            class="form-control"
-                                            value="<%= p.nombreProducto %>"
-                                            required>
-                                    </div>
-
+                                    <!-- Categoria -->
                                     <div class="mb-3">
                                         <label class="form-label">Categoria:</label>
-                                        <input
-                                            type="text"
-                                            name="categoria"
-                                            class="form-control"
-                                            value="<%= p.categoria %>"
+
+                                        <!-- 
+                                            Categoria determina que productos aparecen en el segundo select
+                                        -->
+                                        <select name="categoria"
+                                            class="form-control select-categoria"
+                                            data-target="#nombreEdit<%= p.id %>"
                                             required>
+                                            <option value="">Seleccione categoria</option>
+
+                                            <option value="Lavado" 
+                                                <%= p.categoria==="Lavado" ? "selected" : "" %>>
+                                                Lavado
+                                            </option>
+
+                                            <option value="Enjuague" 
+                                                <%= p.categoria==="Enjuague" ? "selected" : "" %>>
+                                                Enjuague
+                                            </option>
+
+                                            <option value="Tintura" 
+                                                <%= p.categoria==="Tintura" ? "selected" : "" %>>
+                                                Tintura
+                                            </option>
+                                        </select>
                                     </div>
 
+                                    <!-- Nombre producto dependiente -->
+                                    <div class="mb-3">
+                                        <label class="form-label">Nombre del producto:</label>
+
+                                        <!-- 
+                                            Este select se carga segun la categoria elegida
+                                        -->
+                                        <select name="nombreProducto"
+                                            id="nombreEdit<%= p.id %>"
+                                            class="form-control select-nombre"
+                                            required>
+                                            <option value="<%= p.nombreProducto %>">
+                                                <%= p.nombreProducto %>
+                                            </option>
+                                        </select>
+                                    </div>
+
+                                    <!-- Precio -->
                                     <div class="mb-3">
                                         <label class="form-label">Precio:</label>
-                                        <input
-                                            type="number"
-                                            name="precio"
-                                            class="form-control"
-                                            value="<%= p.precio %>"
-                                            required>
+                                        <input type="number" name="precio" class="form-control" value="<%= p.precio %>" required>
                                     </div>
 
+                                    <!-- Stock -->
                                     <div class="mb-3">
                                         <label class="form-label">Stock:</label>
-                                        <input
-                                            type="number"
-                                            name="stock"
-                                            class="form-control"
-                                            value="<%= p.stock %>">
+                                        <select name="stock" class="form-control">
+                                            <option value="si" <%= p.stock ? "selected" : "" %>>si</option>
+                                            <option value="no" <%= !p.stock ? "selected" : "" %>>no</option>
+                                        </select>
                                     </div>
 
+                                    <!-- Imagen -->
                                     <div class="mb-3">
                                         <label class="form-label">Nueva imagen (opcional):</label>
                                         <input type="file" name="imagen" class="form-control">
@@ -136,7 +158,6 @@
                         </div>
                     </div>
                 </div>
-                <!-- FIN MODAL -->
 
             <% }) %>
         </tbody>
@@ -144,33 +165,57 @@
 
     <hr class="my-5">
 
-    <!-- ========================= -->
-    <!--  FORMULARIO DE ALTA       -->
-    <!-- ========================= -->
+
+    <!-- ========================================== -->
+    <!-- FORMULARIO DE ALTA DE PRODUCTO             -->
+    <!-- ========================================== -->
     <h3>Agregar Producto</h3>
 
     <form action="/api/productos/crear" method="POST" enctype="multipart/form-data">
 
-        <div class="mb-3">
-            <label class="form-label">Nombre del producto:</label>
-            <input type="text" name="nombreProducto" class="form-control" required>
-        </div>
-
+        <!-- Categoria -->
         <div class="mb-3">
             <label class="form-label">Categoria:</label>
-            <input type="text" name="categoria" class="form-control" required>
+
+            <select name="categoria"
+                id="categoriaAlta"
+                class="form-control select-categoria"
+                data-target="#nombreAlta"
+                required>
+
+                <option value="">Seleccione categoria</option>
+                <option value="Lavado">Lavado</option>
+                <option value="Enjuague">Enjuague</option>
+                <option value="Tintura">Tintura</option>
+
+            </select>
         </div>
 
+        <!-- Nombre dependiente -->
+        <div class="mb-3">
+            <label class="form-label">Nombre del producto:</label>
+
+            <select name="nombreProducto" id="nombreAlta" class="form-control select-nombre" required>
+                <option value="">Seleccione categoria primero</option>
+            </select>
+        </div>
+
+        <!-- Precio -->
         <div class="mb-3">
             <label class="form-label">Precio:</label>
             <input type="number" name="precio" class="form-control" required>
         </div>
 
+        <!-- Stock -->
         <div class="mb-3">
             <label class="form-label">Stock:</label>
-            <input type="number" name="stock" class="form-control">
+            <select name="stock" class="form-control">
+                <option value="si">si</option>
+                <option value="no">no</option>
+            </select>
         </div>
 
+        <!-- Imagen -->
         <div class="mb-3">
             <label class="form-label">Imagen:</label>
             <input type="file" name="imagen" class="form-control">
@@ -183,3 +228,71 @@
 </div>
 
 <%- include("../layout/footer.ejs") %>
+
+<!-- ======================================================== -->
+<!-- SCRIPT PARA SELECTS DEPENDIENTES                         -->
+<!-- ======================================================== -->
+<script>
+// Aqui se definen los productos disponibles por categoria.
+// No se usan tildes ni enies para cumplir tu pedido.
+
+// Categoria Lavado -> productos tipo shampoo
+// Categoria Enjuague -> productos tipo acondicionador
+// Categoria Tintura -> productos de tintura
+const opcionesPorCategoria = {
+
+    "Lavado": [
+        "Shampoo Premium",
+        "Shampoo Ejecutivo",
+        "Shampoo Desinfectante"
+    ],
+
+    "Enjuague": [
+        "Acondicionador Pro",
+        "Acondicionador Plus",
+        "Acondicionador Ultra"
+    ],
+
+    "Tintura": [
+        "Tinte Rojo",
+        "Tinte Verde",
+        "Tinte Violeta"
+    ]
+};
+
+// Funcion para cargar opciones dependientes
+function cargarOpcionesCategoria(selectCategoria, selectNombre) {
+
+    const categoria = selectCategoria.value;
+
+    // Si no eligio categoria limpiar lista y mostrar aviso
+    if (!categoria || !opcionesPorCategoria[categoria]) {
+        selectNombre.innerHTML = '<option value="">Seleccione categoria primero</option>';
+        return;
+    }
+
+    const lista = opcionesPorCategoria[categoria];
+    selectNombre.innerHTML = "";
+
+    // Crear opciones dependientes
+    lista.forEach(item => {
+        const opcion = document.createElement("option");
+        opcion.value = item;
+        opcion.textContent = item;
+        selectNombre.appendChild(opcion);
+    });
+}
+
+// Inicio: vincular select-categoria con select-nombre
+document.querySelectorAll(".select-categoria").forEach(select => {
+
+    const target = document.querySelector(select.dataset.target);
+
+    if (target) {
+        select.addEventListener("change", () => {
+            cargarOpcionesCategoria(select, target);
+        });
+    }
+});
+</script>
+ 

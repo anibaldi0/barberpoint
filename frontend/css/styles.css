@@ -1,0 +1,130 @@
+body {
+  font-family: Arial, sans-serif;
+  background: #f3f3f3;
+  margin: 0;
+  padding: 0;
+}
+
+/* =======================
+   HEADER
+======================= */
+.header {
+  background: #343a40;
+  color: white;
+  text-align: center;
+  padding: 15px;
+}
+
+/* =======================
+   LAYOUT
+======================= */
+.container {
+  max-width: 900px;
+  margin: auto;
+  padding: 20px;
+}
+
+.panel {
+  background: white;
+  padding: 20px;
+  margin-bottom: 25px;
+  border-radius: 10px;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+}
+
+/* =======================
+   GRID DE TARJETAS
+======================= */
+.grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 15px;
+}
+
+.card {
+  width: 160px;
+  background: #fff;
+  padding: 10px;
+  border-radius: 8px;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.1);
+  text-align: center;
+  cursor: pointer;
+  border: 2px solid transparent;
+}
+
+.card img {
+  width: 50%;
+  height: 120px;
+  object-fit: cover;
+  border-radius: 6px;
+}
+
+.card.selected {
+  border-color: #28a745;
+}
+
+/* =======================
+   BOTONES
+======================= */
+.btn-confirmar,
+.btn-generar {
+  width: 100%;
+  padding: 15px;
+  background: #28a745;
+  color: white;
+  font-size: 20px;
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.btn-confirmar:disabled,
+.btn-generar:disabled {
+  background: gray;
+  cursor: not-allowed;
+}
+
+.btn-cancelar {
+  background: #dc3545;
+  color: white;
+  padding: 12px;
+  border: none;
+  font-size: 18px;
+  margin: 10px auto;
+  width: 200px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+/* =======================
+   MENSAJES
+======================= */
+#mensaje-estado {
+  margin-top: 15px;
+  font-size: 18px;
+  font-weight: bold;
+}
+
+/* =======================
+   TICKET VISUAL
+======================= */
+.ticket-oculto {
+  display: none;
+}
+
+.ticket-card {
+  background: white;
+  padding: 20px;
+  border-radius: 10px;
+  margin-top: 20px;
+  border: 2px solid #333;
+  font-family: monospace;
+  width: 300px;
+}
+
+.ticket-card h3 {
+  margin: 0 0 10px 0;
+}
+
+.oculto { display: none !important; }
+

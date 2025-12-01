@@ -5,14 +5,14 @@ import { Venta } from "../models/ventaModel.js";
 import { VentaDetalle } from "../models/ventaDetalleModel.js";
 
 /* ============================================================
-   DASHBOARD PROFESIONAL
+   DASHBOARD PROFESIONAL - Cola unificada por fecha
    ============================================================ */
 export async function mostrarDashboardProfesional(req, res) {
     try {
         const profesionalId = req.session.usuarioId;
         const nombreProfesional = req.session.nombreUsuario;
 
-        /* ---------- ESTADISTICAS ---------- */
+        /* ---------- ESTADÍSTICAS ---------- */
         const totalFacturado =
             (await Venta.sum("total", { where: { idUsuario: profesionalId } })) || 0;
 
@@ -24,49 +24,58 @@ export async function mostrarDashboardProfesional(req, res) {
                 include: [{ model: Venta, where: { idUsuario: profesionalId } }],
             })) || 0;
 
-        /* ---------- COLAS ---------- */
-        // La cola propia incluye pendiente + en_progreso
-        const colaPropia = await Atencion.findAll({
-            where: { profesionalId: profesionalId, estado: ["pendiente", "en_progreso"] },
-            order: [["creado_en", "ASC"]],
+        /* ---------- COLA UNIFICADA ---------- */
+
+        // Tickets propios
+        const propios = await Atencion.findAll({
+            where: {
+                profesionalId: profesionalId,
+                estado: ["pendiente", "en_progreso"]
+            }
         });
 
-        // Cola global solo pendiente
-        const colaGlobal = await Atencion.findAll({
-            where: { profesionalId: null, estado: "pendiente" },
-            order: [["creado_en", "ASC"]],
+        // Tickets globales
+        const globales = await Atencion.findAll({
+            where: {
+                profesionalId: null,
+                estado: "pendiente"
+            }
         });
 
-        const colaFinal = [...colaPropia, ...colaGlobal].sort(
-            (a, b) => new Date(a.creado_en) - new Date(b.creado_en)
+        // Unificar y ordenar por fecha
+        const cola = [...propios, ...globales].sort(
+            (a, b) =>
+                new Date(a.creado_en).getTime() -
+                new Date(b.creado_en).getTime()
         );
 
-        /* ---------- NORMALIZACION ---------- */
+        /* ---------- Normalizar JSON ---------- */
         function normalizarCampo(campo) {
             if (!campo) return [];
-            if (Array.isArray(campo)) return campo;
-            if (typeof campo === "object") return [campo];
             if (typeof campo === "string") {
-                try { return JSON.parse(campo); } 
-                catch { return []; }
+                try {
+                    const arr = JSON.parse(campo);
+                    return Array.isArray(arr) ? arr : [];
+                } catch {
+                    return [];
+                }
             }
-            return [];
+            return campo;
         }
 
-        colaFinal.forEach(t => {
+        cola.forEach(t => {
             t.productos = normalizarCampo(t.productos);
             t.servicios = normalizarCampo(t.servicios);
         });
 
-        /* ---------- TICKET ACTUAL ---------- */
-        const ticketActual = colaFinal.find(t =>
-            t.estado === "en_progreso" && t.profesionalId === profesionalId
-        ) || null;
+        /* ---------- Ticket actual ---------- */
+        const ticketActual =
+            cola.find(t => t.estado === "en_progreso" && t.profesionalId === profesionalId) || null;
 
-        /* ---------- COLA PENDIENTE ---------- */
-        const colaPendiente = colaFinal.filter(t => t.estado === "pendiente");
+        /* ---------- Cola pendiente ---------- */
+        const colaPendiente = cola.filter(t => t.estado === "pendiente");
 
-        /* ---------- RENDER ---------- */
+        /* ---------- Render ---------- */
         return res.render("profesional/dashboardProf", {
             nombreProfesional,
             totalFacturado,

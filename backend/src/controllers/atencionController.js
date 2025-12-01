@@ -104,33 +104,73 @@ export async function finalizarAtencion(req, res) {
     const ticket = await Atencion.findByPk(id);
     if (!ticket) return res.status(404).send("Atencion no encontrada");
 
-    const productos = JSON.parse(ticket.productos || "[]");
-    const servicios = JSON.parse(ticket.servicios || "[]");
+    /* ============================================================
+       Normalizacion universal de arrays
+       Acepta:
+       - [1,2,3]
+       - ["1","2"]
+       - [{id:1}, {id:2}]
+       - string JSON
+       ============================================================ */
+    function normalizar(valor) {
+      if (!valor) return [];
+
+      // Si viene como string JSON
+      if (typeof valor === "string") {
+        try { valor = JSON.parse(valor); }
+        catch { return []; }
+      }
+
+      if (Array.isArray(valor)) {
+        return valor
+          .map(item => {
+            if (typeof item === "number") return { id: item };
+            if (typeof item === "string") return { id: Number(item) };
+            if (typeof item === "object") return item;
+            return null;
+          })
+          .filter(Boolean);
+      }
+
+      return [];
+    }
+
+    // Normalizamos productos y servicios
+    const productos = normalizar(ticket.productos);
+    const servicios = normalizar(ticket.servicios);
 
     let total = 0;
     const detalles = [];
 
-    // Productos
+    /* ============================================================
+       Procesar PRODUCTOS
+       ============================================================ */
     for (const prod of productos) {
       const p = await Producto.findByPk(prod.id);
       if (p) {
         const subtotal = Number(p.precio);
         total += subtotal;
+
         detalles.push({
           idProducto: p.id,
+          idServicio: null,
           cantidad: 1,
           subtotal
         });
       }
     }
 
-    // Servicios
+    /* ============================================================
+       Procesar SERVICIOS
+       ============================================================ */
     for (const serv of servicios) {
       const s = await Servicio.findByPk(serv.id);
       if (s) {
         const subtotal = Number(s.precioBase);
         total += subtotal;
+
         detalles.push({
+          idProducto: null,
           idServicio: s.id,
           cantidad: 1,
           subtotal
@@ -138,24 +178,30 @@ export async function finalizarAtencion(req, res) {
       }
     }
 
-    // Venta
+    /* ============================================================
+       Crear VENTA (encabezado)
+       ============================================================ */
     const venta = await Venta.create({
       idUsuario: ticket.profesionalId,
       total
     });
 
-    // Detalles
+    /* ============================================================
+       Crear DETALLES de la venta
+       ============================================================ */
     for (const d of detalles) {
       await VentaDetalle.create({
         idVenta: venta.id,
-        idProducto: d.idProducto || null,
-        idServicio: d.idServicio || null,
+        idProducto: d.idProducto,
+        idServicio: d.idServicio,
         cantidad: d.cantidad,
         subtotal: d.subtotal
       });
     }
 
-    // Cerrar atención
+    /* ============================================================
+       Cerrar la atención
+       ============================================================ */
     ticket.estado = "finalizado";
     await ticket.save();
 

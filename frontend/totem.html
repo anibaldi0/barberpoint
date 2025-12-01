@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Totem BarberPoint</title>
+  <link rel="stylesheet" href="/frontend/css/styles.css">
+  <script defer src="/frontend/js/main.js"></script>
+
+</head>
+
+<body>
+
+  <header class="header">
+    <h1>BarberPoint - Totem</h1>
+  </header>
+
+  <main class="container">
+
+    <!-- NOMBRE DEL CLIENTE -->
+    <section class="panel">
+      <h2>1. Tu nombre</h2>
+      <input type="text" id="input-cliente" placeholder="Ingresá tu nombre..." required>
+    </section>
+
+    <!-- SERVICIOS -->
+    <section class="panel">
+      <h2>2. Elegí tus servicios</h2>
+      <div id="lista-servicios" class="grid"></div>
+    </section>
+
+    <!-- PRODUCTOS -->
+    <section class="panel">
+      <h2>3. Elegí tus productos</h2>
+      <div id="lista-productos" class="grid"></div>
+    </section>
+
+    <!-- PROFESIONAL (opcional) -->
+    <section class="panel">
+      <h2>4. Elegí un profesional (opcional)</h2>
+      <div id="lista-profesionales" class="grid"></div>
+    </section>
+
+    <!-- CONFIRMAR -->
+    <section class="panel" id="panel-confirmacion">
+
+    <button id="btn-generar" class="btn-generar" disabled>
+        Generar ticket
+    </button>
+
+    <button id="btn-cancelar" class="btn-cancelar oculto">
+        Cancelar ticket
+    </button>
+
+    <!-- Contenedor donde se mostrara el ticket -->
+    <div id="ticket-preview" class="ticket-oculto"></div>
+
+    <p id="mensaje-estado"></p>
+    </section>
+
+
+  </main>
+
+</body>
+</html>

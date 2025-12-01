@@ -43,17 +43,15 @@ export async function crearProducto(req, res) {
       nombreProducto,
       categoria,
       precio,
-      stock: stock || 0,
+      stock: stock === "si" ? 1 : 0,  
       imagen,
       activo: true
     });
 
-    // PANEL ADMIN
     if (req.headers.accept?.includes("text/html")) {
       return res.redirect("/admin/productos");
     }
 
-    // API
     return res.status(201).json({ mensaje: "Producto creado." });
 
   } catch (error) {
@@ -61,6 +59,7 @@ export async function crearProducto(req, res) {
     return res.status(500).json({ error: "Error del servidor." });
   }
 }
+
 
 
 
@@ -81,18 +80,18 @@ export async function actualizarProducto(req, res) {
     producto.nombreProducto = req.body.nombreProducto || producto.nombreProducto;
     producto.categoria = req.body.categoria || producto.categoria;
     producto.precio = req.body.precio || producto.precio;
-    producto.stock = req.body.stock ?? producto.stock;
+
+    // <--- FIX para stock
+    producto.stock = req.body.stock === "si" ? 1 : 0;
 
     if (nuevaImagen) producto.imagen = nuevaImagen;
 
     await producto.save();
 
-    // PANEL ADMIN
     if (req.headers.accept?.includes("text/html")) {
       return res.redirect("/admin/productos");
     }
 
-    // API
     return res.json({ mensaje: "Producto actualizado." });
 
   } catch (error) {
@@ -100,6 +99,7 @@ export async function actualizarProducto(req, res) {
     return res.status(500).json({ error: "Error del servidor." });
   }
 }
+
 
 
 
@@ -131,3 +131,41 @@ export async function cambiarEstadoProducto(req, res) {
     return res.status(500).json({ error: "Error del servidor." });
   }
 }
+
+
+/**
+ * Eliminar producto (borrado fisico)
+ * - Si el producto no existe se devuelve error
+ * - Si viene de panel admin se redirige de nuevo al CRUD
+ */
+export async function eliminarProducto(req, res) {
+  try {
+    const { id } = req.params;
+
+    // Buscar producto por id
+    const producto = await Producto.findByPk(id);
+    if (!producto) {
+      // Si viene desde EJS, redirige igual al panel admin
+      if (req.headers.accept?.includes("text/html")) {
+        return res.redirect("/admin/productos?del=0");
+      }
+      return res.status(404).json({ error: "Producto no encontrado." });
+    }
+
+    // Borrado fisico
+    await producto.destroy();
+
+    // Si la peticion viene desde el panel admin
+    if (req.headers.accept?.includes("text/html")) {
+      return res.redirect("/admin/productos?del=1");
+    }
+
+    // API JSON
+    return res.json({ mensaje: "Producto eliminado." });
+
+  } catch (error) {
+    console.error("Error eliminar producto:", error);
+    return res.status(500).json({ error: "Error del servidor." });
+  }
+}
+

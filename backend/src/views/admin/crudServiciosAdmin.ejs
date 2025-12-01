@@ -8,9 +8,9 @@
     <h1>Gestion de Servicios</h1>
     <hr>
 
-    <!-- ========================= -->
-    <!--   LISTA DE SERVICIOS      -->
-    <!-- ========================= -->
+    <!-- ========================================== -->
+    <!-- LISTA DE SERVICIOS EXISTENTES              -->
+    <!-- ========================================== -->
     <h3>Servicios disponibles</h3>
 
     <table class="table table-bordered text-center">
@@ -30,7 +30,6 @@
                 <tr>
                     <td><%= s.id %></td>
 
-                    <!-- MINIATURA -->
                     <td>
                         <% if (s.imagen) { %>
                             <img src="/uploads/<%= s.imagen %>" width="60" class="rounded">
@@ -41,20 +40,18 @@
 
                     <td><%= s.nombreServicio %></td>
                     <td>$<%= s.precioBase %></td>
-                    <td><%= s.activo ? "Sí" : "No" %></td>
+                    <td><%= s.activo ? "Si" : "No" %></td>
 
                     <td>
-                        <!-- BOTON EDITAR -->
                         <button class="btn btn-warning btn-sm"
                             data-bs-toggle="modal"
                             data-bs-target="#modalEditarServ<%= s.id %>">
                             Editar
                         </button>
 
-                        <!-- BOTON BORRAR -->
                         <form action="/api/servicios/eliminar/<%= s.id %>" method="POST" class="d-inline">
                             <button class="btn btn-danger btn-sm"
-                                onclick="return confirm('¿Seguro deseas eliminar este servicio?')">
+                                onclick="return confirm('Seguro deseas eliminar este servicio?')">
                                 Borrar
                             </button>
                         </form>
@@ -64,9 +61,9 @@
         </tbody>
     </table>
 
-    <!-- ========================= -->
-    <!--   MODALES EDITAR (AFUERA) -->
-    <!-- ========================= -->
+    <!-- ========================================== -->
+    <!-- MODALES DE EDICION                         -->
+    <!-- ========================================== -->
 
     <% servicios.forEach(s => { %>
     <div class="modal fade" id="modalEditarServ<%= s.id %>" tabindex="-1">
@@ -81,26 +78,63 @@
                 <form action="/api/servicios/editar/<%= s.id %>" method="POST" enctype="multipart/form-data">
                     <div class="modal-body">
 
+                        <!-- Categoria -->
+                        <div class="mb-3">
+                            <label class="form-label">Categoria:</label>
+
+                            <!-- Select que determina los servicios disponibles -->
+                            <select name="categoriaServicio"
+                                class="form-control select-categoria-servicio"
+                                data-target="#nombreEditServ<%= s.id %>"
+                                required>
+
+                                <option value="">Seleccione categoria</option>
+
+                                <option value="Corte de Cabello"
+                                    <%= s.categoriaServicio==="Corte de Cabello" ? "selected" : "" %>>
+                                    Corte de Cabello
+                                </option>
+
+                                <option value="Lavado de Cabello"
+                                    <%= s.categoriaServicio==="Lavado de Cabello" ? "selected" : "" %>>
+                                    Lavado de Cabello
+                                </option>
+
+                                <option value="Tintura"
+                                    <%= s.categoriaServicio==="Tintura" ? "selected" : "" %>>
+                                    Tintura
+                                </option>
+
+                            </select>
+                        </div>
+
+                        <!-- Select dependiente -->
                         <div class="mb-3">
                             <label class="form-label">Nombre del servicio:</label>
-                            <input
-                                type="text"
-                                name="nombreServicio"
-                                class="form-control"
-                                value="<%= s.nombreServicio %>"
+
+                            <select name="nombreServicio"
+                                id="nombreEditServ<%= s.id %>"
+                                class="form-control select-nombre-servicio"
                                 required>
+
+                                <option value="<%= s.nombreServicio %>">
+                                    <%= s.nombreServicio %>
+                                </option>
+
+                            </select>
                         </div>
 
+                        <!-- Precio base -->
                         <div class="mb-3">
                             <label class="form-label">Precio base:</label>
-                            <input
-                                type="number"
-                                name="precioBase"
-                                class="form-control"
-                                value="<%= s.precioBase %>"
-                                required>
+                            <input type="number"
+                                   name="precioBase"
+                                   class="form-control"
+                                   value="<%= s.precioBase %>"
+                                   required>
                         </div>
 
+                        <!-- Imagen -->
                         <div class="mb-3">
                             <label class="form-label">Nueva imagen (opcional):</label>
                             <input type="file" name="imagen" class="form-control">
@@ -112,6 +146,7 @@
                         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
                         <button type="submit" class="btn btn-primary">Guardar cambios</button>
                     </div>
+
                 </form>
 
             </div>
@@ -121,23 +156,52 @@
 
     <hr class="my-5">
 
-    <!-- ========================= -->
-    <!--   FORMULARIO DE ALTA      -->
-    <!-- ========================= -->
+    <!-- ========================================== -->
+    <!-- FORMULARIO DE ALTA DE SERVICIO             -->
+    <!-- ========================================== -->
     <h3>Agregar Servicio</h3>
 
     <form action="/api/servicios" method="POST" enctype="multipart/form-data">
 
+        <!-- Categoria -->
         <div class="mb-3">
-            <label class="form-label">Nombre del servicio:</label>
-            <input type="text" name="nombreServicio" class="form-control" required>
+            <label class="form-label">Categoria:</label>
+
+            <select name="categoriaServicio"
+                id="categoriaAltaServ"
+                class="form-control select-categoria-servicio"
+                data-target="#nombreAltaServ"
+                required>
+
+                <option value="">Seleccione categoria</option>
+                <option value="Corte de Cabello">Corte de Cabello</option>
+                <option value="Lavado de Cabello">Lavado de Cabello</option>
+                <option value="Tintura">Tintura</option>
+
+            </select>
         </div>
 
+        <!-- Nombre dependiente -->
+        <div class="mb-3">
+            <label class="form-label">Nombre del servicio:</label>
+
+            <select name="nombreServicio"
+                id="nombreAltaServ"
+                class="form-control select-nombre-servicio"
+                required>
+
+                <option value="">Seleccione categoria primero</option>
+
+            </select>
+        </div>
+
+        <!-- Precio base -->
         <div class="mb-3">
             <label class="form-label">Precio base:</label>
             <input type="number" name="precioBase" class="form-control" required>
         </div>
 
+        <!-- Imagen -->
         <div class="mb-3">
             <label class="form-label">Imagen:</label>
             <input type="file" name="imagen" class="form-control">
@@ -149,3 +213,65 @@
 </div>
 
 <%- include("../layout/footer.ejs") %>
+
+<!-- ======================================================== -->
+<!-- SCRIPT PARA SELECTS DEPENDIENTES                         -->
+<!-- ======================================================== -->
+<script>
+// Lista de nombres de servicio segun categoria.
+// No se usan tildes ni enies para mantener ASCII simple.
+
+const serviciosPorCategoria = {
+
+    "Corte de Cabello": [
+        "Rapado",
+        "Corte Clasico",
+        "Corte Juvenil"
+    ],
+
+    "Lavado de Cabello": [
+        "Lavado Premium",
+        "Lavado Basic",
+        "Lavado Extra"
+    ],
+
+    "Tintura": [
+        "Tintura Primeveral",
+        "Tintura Intensa",
+        "Tintura Suave"
+    ]
+};
+
+// Funcion para cargar servicios segun categoria
+function cargarServicios(selectCategoria, selectNombre) {
+
+    const categoria = selectCategoria.value;
+
+    if (!categoria || !serviciosPorCategoria[categoria]) {
+        selectNombre.innerHTML = '<option value="">Seleccione categoria primero</option>';
+        return;
+    }
+
+    const lista = serviciosPorCategoria[categoria];
+    selectNombre.innerHTML = "";
+
+    lista.forEach(nombre => {
+        const opcion = document.createElement("option");
+        opcion.value = nombre;
+        opcion.textContent = nombre;
+        selectNombre.appendChild(opcion);
+    });
+}
+
+// Conectar todos los selects detectados
+document.querySelectorAll(".select-categoria-servicio").forEach(select => {
+
+    const target = document.querySelector(select.dataset.target);
+
+    if (target) {
+        select.addEventListener("change", () => {
+            cargarServicios(select, target);
+        });
+    }
+});
+</script>

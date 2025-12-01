@@ -4,8 +4,6 @@ import { Servicio } from "../models/servicioModel.js";
 
 /**
  * Listar servicios
- * - Panel admin: renderiza vista
- * - API: devuelve JSON
  */
 export async function listarServicios(req, res) {
   try {
@@ -13,15 +11,15 @@ export async function listarServicios(req, res) {
       order: [["id", "ASC"]],
     });
 
-    // Si viene del panel admin (HTML)
+    // Si viene del panel admin, renderiza la vista EJS
     if (req.headers.accept?.includes("text/html")) {
       return res.render("admin/crudServiciosAdmin", {
         servicios,
-        nombreAdmin: req.session.nombreUsuario
+        nombreAdmin: req.session.nombreUsuario,
       });
     }
 
-    // Si viene de API
+    // Si viene por API devuelve JSON
     return res.json(servicios);
 
   } catch (error) {
@@ -35,14 +33,15 @@ export async function listarServicios(req, res) {
  */
 export async function crearServicio(req, res) {
   try {
-    const { nombreServicio, precioBase } = req.body;
+    const { categoriaServicio, nombreServicio, precioBase } = req.body;
     const imagen = req.file ? req.file.filename : null;
 
     await Servicio.create({
+      categoriaServicio,
       nombreServicio,
       precioBase,
       imagen,
-      activo: true
+      activo: true,
     });
 
     // Panel admin
@@ -73,14 +72,18 @@ export async function actualizarServicio(req, res) {
 
     const nuevaImagen = req.file ? req.file.filename : null;
 
+    // Actualizar campos
+    servicio.categoriaServicio = req.body.categoriaServicio || servicio.categoriaServicio;
     servicio.nombreServicio = req.body.nombreServicio || servicio.nombreServicio;
     servicio.precioBase = req.body.precioBase || servicio.precioBase;
 
+    // Imagen
+    if (nuevaImagen) servicio.imagen = nuevaImagen;
+
+    // Estado del servicio
     if (req.body.activo !== undefined) {
       servicio.activo = req.body.activo;
     }
-
-    if (nuevaImagen) servicio.imagen = nuevaImagen;
 
     await servicio.save();
 

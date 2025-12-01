@@ -1,15 +1,11 @@
 // backend/server.js
 
-// Archivo principal del servidor Express para BarberPoint.
-// Configura middlewares basicos, sesiones, vistas EJS y rutas principales.
-
 import express from "express";
 import session from "express-session";
 import cors from "cors";
 import path from "path";
 import { fileURLToPath } from "url";
 
-// Conexion a la DB
 import { testConnection } from "./src/config/dbConfig.js";
 
 // Rutas
@@ -20,23 +16,29 @@ import servicioRoute from "./src/routes/servicioRoute.js";
 import ventaRoute from "./src/routes/ventaRoute.js";
 import facturaRoute from "./src/routes/facturaRoute.js";
 import profesionalRoute from "./src/routes/profesionalRoute.js";
-
 import publicRoute from "./src/routes/publicRoute.js";
+import totemRoute from "./src/routes/totemRoute.js";
+
+// *** NUEVO: Ruta API general para el Totem ***
+import apiRoute from "./src/routes/apiRoute.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const app = express();
 
-//route publica para el frontend
-app.use("/public", publicRoute);
+// Servir frontend del totem
+app.use("/", express.static(path.join(__dirname, "frontend")));
 
-// Middleware para permitir JSON
+
+// middlewares
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cors());
 
-// Configuracion de sesiones simples
+app.use("/public", publicRoute);
+
+// Sesiones
 app.use(
   session({
     secret: "clave_secreta_tp",
@@ -45,36 +47,58 @@ app.use(
   })
 );
 
-// Carpeta publica para imagenes
+// Carpeta publica de images
 app.use("/uploads", express.static(path.join(__dirname, "src/uploads")));
 
-// Configurar vistas EJS
+// =======================================
+// FRONTEND DEL TOTEM (carpeta ../frontend)
+// =======================================
+app.use("/frontend", express.static(path.join(__dirname, "../frontend")));
+
+// Ruta amigable para abrir el totem
+app.get("/totem", (req, res) => {
+  res.sendFile(path.resolve(__dirname, "../frontend/totem.html"));
+});
+
+// Vistas ejs
 app.set("view engine", "ejs");
 app.set("views", path.join(__dirname, "src/views"));
 
-// Probar conexion a DB
+
+// Test DB
 testConnection();
 
-// Rutas backend API
+// *** NUEVO: API pUblica para Totem ***
+app.use("/api", apiRoute);
+
+// API internas
 app.use("/usuario", usuarioRoute);
 app.use("/api/productos", productoRoute);
 app.use("/api/servicios", servicioRoute);
 app.use("/api/ventas", ventaRoute);
 
-// Rutas panel admin
+// Panel admin
 app.use("/admin", adminRoute);
+
+// Panel profesional
+app.use("/profesional", profesionalRoute);
+
+// Totem
+app.use("/totem", totemRoute);
+
+// Ruta principal del TOTEM
+app.get("/totem", (req, res) => {
+  res.sendFile(path.join(__dirname, "../frontend/totem.html"));
+});
 
 // Ruta inicial
 app.get("/", (req, res) => {
   res.send("BarberPoint API en funcionamiento.");
 });
 
-// Iniciar servidor
-const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => console.log("Servidor iniciado en puerto " + PORT));
-
-// ruta para generar factura en PDF
+// PDF Factura
 app.use("/api/factura", facturaRoute);
 
-// Ruta panel profesional
-app.use("/profesional", profesionalRoute);
+// Servidor
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, () => console.log("Servidor iniciado en puerto " + PORT));

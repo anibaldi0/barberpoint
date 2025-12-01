@@ -8,7 +8,8 @@ import {
   listarProductos,
   crearProducto,
   actualizarProducto,
-  cambiarEstadoProducto
+  cambiarEstadoProducto,
+  eliminarProducto 
 } from "../controllers/productoController.js";
 
 
@@ -53,6 +54,14 @@ router.post(
   validarSesion,
   validarAccesoAdmin,
   cambiarEstadoProducto
+);
+
+// Eliminar producto (borrado fisico)
+router.post(
+  "/eliminar/:id",
+  validarSesion,
+  validarAccesoAdmin,
+  eliminarProducto
 );
 
 export default router;

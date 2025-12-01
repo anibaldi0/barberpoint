@@ -1,0 +1,3609 @@
+// backend/scripts/initAdminScript.js
+
+import dotenv from "dotenv";
+import { sequelize } from "../src/config/dbConfig.js";
+import { Usuario } from "../src/models/usuarioModel.js";
+import { encriptar } from "../src/utils/encriptUtil.js";
+
+dotenv.config();
+
+async function crearOReactivarAdmin() {
+  try {
+    await sequelize.authenticate();
+    console.log("Conexion con la base establecida.");
+
+    const adminEmail = process.env.ADMIN_DEFAULT_EMAIL;
+    const adminPass = process.env.ADMIN_DEFAULT_PASS;
+    const adminName = process.env.ADMIN_DEFAULT_NAME;
+
+    const adminExistente = await Usuario.findOne({
+      where: { correo: adminEmail }
+    });
+
+    // Caso 1: NO existe -> CREAR
+    if (!adminExistente) {
+      const hash = await encriptar(adminPass);
+
+      await Usuario.create({
+        nombreUsuario: adminName,
+        correo: adminEmail,
+        contrasena: hash,
+        rol: "admin",
+        activo: true
+      });
+
+      console.log("Admin creado correctamente.");
+      console.log(`Correo: ${adminEmail}`);
+      console.log(`Pass inicial: ${adminPass}`);
+      process.exit(0);
+    }
+
+    // Caso 2: Existe pero inactivo -> REACTIVAR y RESETEAR PASS
+    if (adminExistente.activo === false) {
+      const hash = await encriptar(adminPass);
+
+      adminExistente.nombreUsuario = adminName;
+      adminExistente.contrasena = hash;
+      adminExistente.activo = true;
+      await adminExistente.save();
+
+      console.log("Admin reactivado y pass reiniciada.");
+      console.log(`Correo: ${adminEmail}`);
+      console.log(`Pass nueva: ${adminPass}`);
+      process.exit(0);
+    }
+
+    // Caso 3: Existe y activo -> NO HACER NADA
+    console.log("El admin ya existe y esta activo. No se realiza ninguna accion.");
+    process.exit(0);
+
+  } catch (error) {
+    console.error("Error ejecutando initAdminScript:", error);
+    process.exit(1);
+  }
+}
+
+crearOReactivarAdmin();
+// backend/scripts/syncDbScript.js
+// Script para sincronizar las tablas de la DB usando los modelos actuales.
+
+import { sequelize } from "../src/config/dbConfig.js";
+
+// Importar todos los modelos
+import "../src/models/usuarioModel.js";
+import "../src/models/productoModel.js";
+import "../src/models/servicioModel.js";
+import "../src/models/ventaModel.js";
+import "../src/models/ventaDetalleModel.js";
+import "../src/models/atencionModel.js";   // ← FALTABA ESTA LÍNEA
+
+async function syncDB() {
+  try {
+    console.log("Sincronizando base de datos...");
+
+    // force: true BORRA Y RECREA las tablas
+    // Ideal para un TP donde cambiamos modelos seguido
+    await sequelize.sync({ force: true });
+
+    console.log("Tablas sincronizadas correctamente.");
+    process.exit(0);
+
+  } catch (error) {
+    console.error("Error sincronizando la base:", error);
+    process.exit(1);
+  }
+}
+
+syncDB();
+
+
+// backend/scripts/seedAtencionesScript.js
+
+//crea ticket de prueba porque no esta el front creado para generar ticket de atencion
+
+import { sequelize } from "../src/config/dbConfig.js";
+import { Atencion } from "../src/models/atencionModel.js";
+
+async function seed() {
+    try {
+        console.log("Creando atenciones de prueba...");
+
+        await sequelize.authenticate();
+
+        await Atencion.bulkCreate(
+            [
+                {
+                    cliente: "Juan Perez",
+                    productos: JSON.stringify([{ id: 1, nombre: "Gel fijador" }]),
+                    servicios: JSON.stringify([{ id: 1, nombre: "Corte clasico" }]),
+                    profesionalId: null,
+                    estado: "pendiente"
+                },
+                {
+                    cliente: "Maria Lopez",
+                    productos: JSON.stringify([{ id: 2, nombre: "Shampoo" }]),
+                    servicios: JSON.stringify([{ id: 2, nombre: "Tinte" }]),
+                    profesionalId: null,
+                    estado: "pendiente"
+                },
+                {
+                    cliente: "Carlos Gomez",
+                    productos: JSON.stringify([{ id: 3, nombre: "Cera mate" }]),
+                    servicios: JSON.stringify([{ id: 3, nombre: "Corte fade" }]),
+                    profesionalId: null,
+                    estado: "pendiente"
+                },
+                {
+                    cliente: "Ana Martinez",
+                    productos: JSON.stringify([{ id: 4, nombre: "Acondicionador" }]),
+                    servicios: JSON.stringify([{ id: 4, nombre: "Brushing" }]),
+                    profesionalId: null,
+                    estado: "pendiente"
+                },
+                {
+                    cliente: "Lucas Fernandez",
+                    productos: JSON.stringify([{ id: 5, nombre: "Aceite de barba" }]),
+                    servicios: JSON.stringify([{ id: 5, nombre: "Perfilado de barba" }]),
+                    profesionalId: null,
+                    estado: "pendiente"
+                },
+                {
+                    cliente: "Sofia Herrera",
+                    productos: JSON.stringify([{ id: 6, nombre: "Serum capilar" }]),
+                    servicios: JSON.stringify([{ id: 6, nombre: "Peinado" }]),
+                    profesionalId: null,
+                    estado: "pendiente"
+                }
+            ]
+        );
+
+        console.log("Atenciones de prueba creadas.");
+        process.exit(0);
+
+    } catch (error) {
+        console.error("Error creando atenciones:", error);
+        process.exit(1);
+    }
+}
+
+seed();
+{
+  "name": "backend",
+  "version": "1.0.0",
+  "description": "BarberPoint backend API — reset-admin reinicia o crea el admin — sync-db sincroniza las tablas",
+  "main": "server.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "start": "node server.js",
+    "dev": "nodemon server.js",
+    "reset-admin": "echo \"Reiniciando o creando admin...\" && node src/scripts/initAdminScript.js",
+    "sync-db": "echo \"Sincronizando la base de datos...\" && node src/scripts/syncDbScript.js"
+  },
+  "keywords": [],
+  "author": "Anibal Caeiro y Santino Cerezo",
+  "license": "ISC",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "cors": "^2.8.5",
+    "dotenv": "^17.2.3",
+    "ejs": "^3.1.10",
+    "express": "^5.1.0",
+    "express-session": "^1.18.2",
+    "mariadb": "^3.4.5",
+    "multer": "^2.0.2",
+    "pdfkit": "^0.17.2",
+    "sequelize": "^6.37.7"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.11"
+  }
+}
+# Scripts del Backend BarberPoint
+
+## `npm run reset-admin`
+Recrea el administrador inicial:
+- Si no existe -> lo crea
+- Si existe pero esta inactivo -> lo reactiva y resetea la contrasena
+- Si ya existe y esta activo -> no hace nada
+
+## `npm run sync-db`
+Sincroniza todos los modelos con la base de datos.
+Util para desarrollo y pruebas.
+No borra tablas, pero puede realizar ajustes segun los modelos.
+// backend/src/controllers/atencionController.js
+
+import { Atencion } from "../models/atencionModel.js";
+import { Producto } from "../models/productoModel.js";
+import { Servicio } from "../models/servicioModel.js";
+import { Venta } from "../models/ventaModel.js";
+import { VentaDetalle } from "../models/ventaDetalleModel.js";
+
+/* ============================================================
+   1) CREAR ATENCION → SIEMPRE en cola global (sin profesional)
+   ============================================================ */
+export async function crearAtencion(req, res) {
+  try {
+    const { cliente, productos, servicios } = req.body;
+
+    const nueva = await Atencion.create({
+      cliente: cliente || "Cliente sin nombre",
+      productos: JSON.stringify(productos || []),
+      servicios: JSON.stringify(servicios || []),
+      profesionalId: null,       // <<< CORREGIDO
+      estado: "pendiente"
+    });
+
+    // Si viene desde el panel profesional (HTML)
+    if (req.headers.accept?.includes("text/html")) {
+      return res.redirect("/profesional/dashboard");
+    }
+
+    return res.json({
+      mensaje: "Atencion creada correctamente",
+      ticket: nueva
+    });
+
+  } catch (error) {
+    console.error("Error crear atencion:", error);
+    return res.status(500).json({ error: "Error del servidor" });
+  }
+}
+
+/* ============================================================
+   2) TOMAR ATENCION → pasa a en_progreso
+   ============================================================ */
+export async function tomarAtencion(req, res) {
+  try {
+    const id = req.params.id;
+    const profesionalId = req.session.usuarioId;
+
+    const ticket = await Atencion.findByPk(id);
+    if (!ticket) return res.status(404).send("Atencion no encontrada");
+
+    ticket.estado = "en_progreso";
+    ticket.profesionalId = profesionalId;
+    await ticket.save();
+
+    return res.redirect("/profesional/dashboard");
+
+  } catch (error) {
+    console.error("Error tomar atencion:", error);
+    return res.status(500).send("Error del servidor");
+  }
+}
+
+/* ============================================================
+   3) AGREGAR ITEMS MIENTRAS ATIENDE
+   ============================================================ */
+export async function agregarItemsAtencion(req, res) {
+  try {
+    const id = req.params.id;
+    const { productos, servicios } = req.body;
+
+    const ticket = await Atencion.findByPk(id);
+    if (!ticket) return res.status(404).send("Atencion no encontrada");
+
+    const productosActuales = JSON.parse(ticket.productos || "[]");
+    const serviciosActuales = JSON.parse(ticket.servicios || "[]");
+
+    ticket.productos = JSON.stringify([
+      ...productosActuales,
+      ...(productos || [])
+    ]);
+
+    ticket.servicios = JSON.stringify([
+      ...serviciosActuales,
+      ...(servicios || [])
+    ]);
+
+    await ticket.save();
+
+    return res.redirect("/profesional/dashboard");
+
+  } catch (error) {
+    console.error("Error agregar items:", error);
+    return res.status(500).send("Error del servidor");
+  }
+}
+
+/* ============================================================
+   4) FINALIZAR ATENCION → crear venta + detalles
+   ============================================================ */
+export async function finalizarAtencion(req, res) {
+  try {
+    const id = req.params.id;
+
+    const ticket = await Atencion.findByPk(id);
+    if (!ticket) return res.status(404).send("Atencion no encontrada");
+
+    const productos = JSON.parse(ticket.productos || "[]");
+    const servicios = JSON.parse(ticket.servicios || "[]");
+
+    let total = 0;
+    const detalles = [];
+
+    // Productos
+    for (const prod of productos) {
+      const p = await Producto.findByPk(prod.id);
+      if (p) {
+        const subtotal = Number(p.precio);
+        total += subtotal;
+        detalles.push({
+          idProducto: p.id,
+          cantidad: 1,
+          subtotal
+        });
+      }
+    }
+
+    // Servicios
+    for (const serv of servicios) {
+      const s = await Servicio.findByPk(serv.id);
+      if (s) {
+        const subtotal = Number(s.precioBase);
+        total += subtotal;
+        detalles.push({
+          idServicio: s.id,
+          cantidad: 1,
+          subtotal
+        });
+      }
+    }
+
+    // Venta
+    const venta = await Venta.create({
+      idUsuario: ticket.profesionalId,
+      total
+    });
+
+    // Detalles
+    for (const d of detalles) {
+      await VentaDetalle.create({
+        idVenta: venta.id,
+        idProducto: d.idProducto || null,
+        idServicio: d.idServicio || null,
+        cantidad: d.cantidad,
+        subtotal: d.subtotal
+      });
+    }
+
+    // Cerrar atención
+    ticket.estado = "finalizado";
+    await ticket.save();
+
+    return res.redirect("/profesional/dashboard");
+
+  } catch (error) {
+    console.error("Error finalizar atencion:", error);
+    return res.status(500).send("Error del servidor");
+  }
+}
+// backend/src/controllers/productoController.js
+
+import { Producto } from "../models/productoModel.js";
+
+/**
+ * Listar productos
+ * - Si viene del panel admin: render EJS
+ * - Si viene de API: JSON
+ */
+export async function listarProductos(req, res) {
+  try {
+    const productos = await Producto.findAll({
+      order: [["id", "ASC"]],
+    });
+
+    // PANEL ADMIN (EJS)
+    if (req.headers.accept?.includes("text/html")) {
+      return res.render("admin/crudProductosAdmin", {
+        productos,
+        nombreAdmin: req.session.nombreUsuario
+      });
+    }
+
+    // API
+    return res.json(productos);
+
+  } catch (error) {
+    console.error("Error listar productos:", error);
+    return res.status(500).json({ error: "Error del servidor." });
+  }
+}
+
+
+/**
+ * Crear producto
+ */
+export async function crearProducto(req, res) {
+  try {
+    const { nombreProducto, categoria, precio, stock } = req.body;
+    const imagen = req.file ? req.file.filename : null;
+
+    await Producto.create({
+      nombreProducto,
+      categoria,
+      precio,
+      stock: stock || 0,
+      imagen,
+      activo: true
+    });
+
+    // PANEL ADMIN
+    if (req.headers.accept?.includes("text/html")) {
+      return res.redirect("/admin/productos");
+    }
+
+    // API
+    return res.status(201).json({ mensaje: "Producto creado." });
+
+  } catch (error) {
+    console.error("Error crear producto:", error);
+    return res.status(500).json({ error: "Error del servidor." });
+  }
+}
+
+
+
+/**
+ * Actualizar producto
+ */
+export async function actualizarProducto(req, res) {
+  try {
+    const { id } = req.params;
+
+    const producto = await Producto.findByPk(id);
+    if (!producto) {
+      return res.status(404).json({ error: "Producto no encontrado." });
+    }
+
+    const nuevaImagen = req.file ? req.file.filename : null;
+
+    producto.nombreProducto = req.body.nombreProducto || producto.nombreProducto;
+    producto.categoria = req.body.categoria || producto.categoria;
+    producto.precio = req.body.precio || producto.precio;
+    producto.stock = req.body.stock ?? producto.stock;
+
+    if (nuevaImagen) producto.imagen = nuevaImagen;
+
+    await producto.save();
+
+    // PANEL ADMIN
+    if (req.headers.accept?.includes("text/html")) {
+      return res.redirect("/admin/productos");
+    }
+
+    // API
+    return res.json({ mensaje: "Producto actualizado." });
+
+  } catch (error) {
+    console.error("Error actualizar producto:", error);
+    return res.status(500).json({ error: "Error del servidor." });
+  }
+}
+
+
+
+/**
+ * Cambiar estado (baja lógica)
+ */
+export async function cambiarEstadoProducto(req, res) {
+  try {
+    const { id } = req.params;
+
+    const producto = await Producto.findByPk(id);
+    if (!producto) {
+      return res.status(404).json({ error: "Producto no encontrado." });
+    }
+
+    producto.activo = req.body.activo;
+    await producto.save();
+
+    // PANEL ADMIN
+    if (req.headers.accept?.includes("text/html")) {
+      return res.redirect("/admin/productos");
+    }
+
+    // API
+    return res.json({ mensaje: "Estado actualizado." });
+
+  } catch (error) {
+    console.error("Error cambiar estado:", error);
+    return res.status(500).json({ error: "Error del servidor." });
+  }
+}
+// backend/src/controllers/adminController.js
+// Controlador del panel admin con vistas EJS.
+
+import { Usuario } from "../models/usuarioModel.js";
+import { Producto } from "../models/productoModel.js";
+import { Servicio } from "../models/servicioModel.js";
+import { Venta } from "../models/ventaModel.js";
+import { VentaDetalle } from "../models/ventaDetalleModel.js";
+
+// Import Sequelize utilities
+import { sequelize } from "../config/dbConfig.js";
+import { Op } from "sequelize";
+
+/**
+ * Dashboard principal del admin
+ */
+export async function mostrarDashboardAdmin(req, res) {
+    try {
+        const cantidadProductos = await Producto.count();
+        const cantidadServicios = await Servicio.count();
+        const cantidadProfesionales = await Usuario.count({
+            where: { rol: "profesional" }
+        });
+
+        res.render("admin/dashboardAdmin", {
+            cantidadProductos,
+            cantidadServicios,
+            cantidadProfesionales,
+            nombreAdmin: req.session.nombreUsuario
+        });
+
+    } catch (error) {
+        console.error("Error dashboard admin:", error);
+        res.send("Error interno.");
+    }
+}
+
+/**
+ * CRUD productos
+ */
+export async function mostrarCrudProductos(req, res) {
+    try {
+        const productos = await Producto.findAll({
+            order: [["id", "ASC"]]
+        });
+
+        res.render("admin/crudProductosAdmin", {
+            productos,
+            nombreAdmin: req.session.nombreUsuario
+        });
+
+    } catch (error) {
+        console.error("Error mostrar productos:", error);
+        res.send("Error interno.");
+    }
+}
+
+/**
+ * CRUD profesionales
+ */
+export async function mostrarCrudProfesionales(req, res) {
+    try {
+        const profesionales = await Usuario.findAll({
+            where: { rol: "profesional" },
+            order: [["id", "ASC"]]
+        });
+
+        res.render("admin/crudProfAdmin", {
+            profesionales,
+            nombreAdmin: req.session.nombreUsuario
+        });
+
+    } catch (error) {
+        console.error("Error mostrar profesionales:", error);
+        res.send("Error interno.");
+    }
+}
+
+/**
+ * CRUD servicios
+ */
+export async function mostrarCrudServicios(req, res) {
+    try {
+        const servicios = await Servicio.findAll({
+            order: [["id", "ASC"]]
+        });
+
+        res.render("admin/crudServiciosAdmin", {
+            servicios,
+            nombreAdmin: req.session.nombreUsuario
+        });
+
+    } catch (error) {
+        console.error("Error mostrar servicios:", error);
+        res.send("Error interno.");
+    }
+}
+
+/**
+ * Estadísticas admin (REALES)
+ */
+export async function mostrarEstadisticasAdmin(req, res) {
+    try {
+        // ================================
+        // 1) TOTAL GENERAL DE VENTAS
+        // ================================
+        const totalVentas = (await Venta.sum("total")) || 0;
+
+        // ================================
+        // 2) SERVICIOS MAS PEDIDOS
+        // ================================
+        const serviciosMasVendidosRaw = await VentaDetalle.findAll({
+            attributes: [
+                "idServicio",
+                [sequelize.fn("SUM", sequelize.col("cantidad")), "cantidad"]
+            ],
+            where: { idServicio: { [Op.not]: null } },
+            include: [{ model: Servicio }],
+            group: ["idServicio"],
+            order: [[sequelize.literal("cantidad"), "DESC"]],
+            limit: 5
+        });
+
+        const serviciosMasVendidos = serviciosMasVendidosRaw.map(item => ({
+            nombre: item.servicio?.nombreServicio || "Servicio eliminado",
+            cantidad: item.dataValues.cantidad
+        }));
+
+        // ================================
+        // 3) PRODUCTOS MAS VENDIDOS
+        // ================================
+        const productosMasVendidosRaw = await VentaDetalle.findAll({
+            attributes: [
+                "idProducto",
+                [sequelize.fn("SUM", sequelize.col("cantidad")), "cantidad"]
+            ],
+            where: { idProducto: { [Op.not]: null } },
+            include: [{ model: Producto }],
+            group: ["idProducto"],
+            order: [[sequelize.literal("cantidad"), "DESC"]],
+            limit: 5
+        });
+
+        const productosMasVendidos = productosMasVendidosRaw.map(item => ({
+            nombre: item.producto?.nombreProducto || "Producto eliminado",
+            cantidad: item.dataValues.cantidad
+        }));
+
+        // =========================================
+        // 4) PROFESIONALES QUE MAS FACTURAN
+        // =========================================
+        const profMasFacturanRaw = await Venta.findAll({
+            attributes: [
+                "idUsuario",
+                [sequelize.fn("SUM", sequelize.col("total")), "totalFacturado"]
+            ],
+            include: [{ model: Usuario }],
+            group: ["idUsuario"],
+            order: [[sequelize.literal("totalFacturado"), "DESC"]],
+            limit: 5
+        });
+
+        const profMasFacturan = profMasFacturanRaw.map(item => ({
+            nombre: item.usuario?.nombreUsuario || "Profesional eliminado",
+            totalFacturado: item.dataValues.totalFacturado
+        }));
+
+        // =========================================
+        // 5) TOTAL FACTURADO POR PROFESIONAL
+        // =========================================
+        const totalPorProfesionalRaw = await Venta.findAll({
+            attributes: [
+                "idUsuario",
+                [sequelize.fn("SUM", sequelize.col("total")), "total"]
+            ],
+            include: [{ model: Usuario }],
+            group: ["idUsuario"],
+            order: [["idUsuario", "ASC"]]
+        });
+
+        const totalPorProfesional = totalPorProfesionalRaw.map(item => ({
+            nombre: item.usuario?.nombreUsuario || "Profesional eliminado",
+            total: item.dataValues.total
+        }));
+
+        // Renderizar vista
+        res.render("admin/estadisticasAdmin", {
+            totalVentas,
+            serviciosMasVendidos,
+            productosMasVendidos,
+            profMasFacturan,
+            totalPorProfesional,
+            nombreAdmin: req.session.nombreUsuario
+        });
+
+    } catch (error) {
+        console.error("Error estadisticas admin:", error);
+        res.send("Error interno.");
+    }
+}
+
+/**
+ * Crear servicio desde panel admin
+ */
+export async function crearServicioAdmin(req, res) {
+    try {
+        await Servicio.create({
+            nombreServicio: req.body.nombreServicio,
+            precioBase: req.body.precioBase,
+            activo: true
+        });
+
+        return res.redirect("/admin/servicios");
+
+    } catch (error) {
+        console.error("Error al crear servicio:", error);
+        res.send("Error interno.");
+    }
+}
+// backend/src/controllers/ventaController.js
+
+// Controlador simple para registrar ventas hechas por un profesional.
+// Este nivel es suficiente para un TP.
+
+import { Venta } from "../models/ventaModel.js";
+import { VentaDetalle } from "../models/ventaDetalleModel.js";
+
+/**
+ * Registrar venta
+ */
+export async function registrarVenta(req, res) {
+  try {
+    const { idUsuario, total, detalles } = req.body;
+
+    if (!idUsuario || !total || !detalles) {
+      return res.status(400).json({ error: "Faltan datos obligatorios." });
+    }
+
+    // Crear venta principal
+    const nuevaVenta = await Venta.create({
+      idUsuario,
+      total,
+      fecha: new Date(),
+    });
+
+    // Crear detalles de venta
+    for (const item of detalles) {
+      await VentaDetalle.create({
+        idVenta: nuevaVenta.id,
+        idProducto: item.idProducto || null,
+        idServicio: item.idServicio || null,
+        cantidad: item.cantidad || 1,
+        subtotal: item.subtotal,
+      });
+    }
+
+    return res.json({
+      mensaje: "Venta registrada correctamente.",
+      venta: nuevaVenta,
+    });
+  } catch (error) {
+    console.error("Error registrar venta:", error);
+    return res.status(500).json({ error: "Error del servidor." });
+  }
+}
+
+/**
+ * Listar ventas
+ */
+export async function listarVentas(req, res) {
+  try {
+    const ventas = await Venta.findAll({
+      order: [["id", "DESC"]],
+    });
+
+    return res.json(ventas);
+  } catch (error) {
+    console.error("Error listar ventas:", error);
+    return res.status(500).json({ error: "Error del servidor." });
+  }
+}
+// backend/src/controllers/servicioController.js
+
+import { Servicio } from "../models/servicioModel.js";
+
+/**
+ * Listar servicios
+ * - Panel admin: renderiza vista
+ * - API: devuelve JSON
+ */
+export async function listarServicios(req, res) {
+  try {
+    const servicios = await Servicio.findAll({
+      order: [["id", "ASC"]],
+    });
+
+    // Si viene del panel admin (HTML)
+    if (req.headers.accept?.includes("text/html")) {
+      return res.render("admin/crudServiciosAdmin", {
+        servicios,
+        nombreAdmin: req.session.nombreUsuario
+      });
+    }
+
+    // Si viene de API
+    return res.json(servicios);
+
+  } catch (error) {
+    console.error("Error listar servicios:", error);
+    return res.status(500).json({ error: "Error del servidor." });
+  }
+}
+
+/**
+ * Crear servicio
+ */
+export async function crearServicio(req, res) {
+  try {
+    const { nombreServicio, precioBase } = req.body;
+    const imagen = req.file ? req.file.filename : null;
+
+    await Servicio.create({
+      nombreServicio,
+      precioBase,
+      imagen,
+      activo: true
+    });
+
+    // Panel admin
+    if (req.headers.accept?.includes("text/html")) {
+      return res.redirect("/admin/servicios");
+    }
+
+    // API
+    return res.status(201).json({ mensaje: "Servicio creado." });
+
+  } catch (error) {
+    console.error("Error crear servicio:", error);
+    return res.status(500).json({ error: "Error del servidor." });
+  }
+}
+
+/**
+ * Actualizar servicio
+ */
+export async function actualizarServicio(req, res) {
+  try {
+    const { id } = req.params;
+
+    const servicio = await Servicio.findByPk(id);
+    if (!servicio) {
+      return res.status(404).json({ error: "Servicio no encontrado." });
+    }
+
+    const nuevaImagen = req.file ? req.file.filename : null;
+
+    servicio.nombreServicio = req.body.nombreServicio || servicio.nombreServicio;
+    servicio.precioBase = req.body.precioBase || servicio.precioBase;
+
+    if (req.body.activo !== undefined) {
+      servicio.activo = req.body.activo;
+    }
+
+    if (nuevaImagen) servicio.imagen = nuevaImagen;
+
+    await servicio.save();
+
+    // Panel admin
+    if (req.headers.accept?.includes("text/html")) {
+      return res.redirect("/admin/servicios");
+    }
+
+    // API
+    return res.json({ mensaje: "Servicio actualizado." });
+
+  } catch (error) {
+    console.error("Error actualizar servicio:", error);
+    return res.status(500).json({ error: "Error del servidor." });
+  }
+}
+
+/**
+ * Activar / desactivar servicio
+ */
+export async function cambiarEstadoServicio(req, res) {
+  try {
+    const { id } = req.params;
+
+    const servicio = await Servicio.findByPk(id);
+    if (!servicio) {
+      return res.status(404).json({ error: "Servicio no encontrado." });
+    }
+
+    servicio.activo = req.body.activo;
+    await servicio.save();
+
+    // Panel admin
+    if (req.headers.accept?.includes("text/html")) {
+      return res.redirect("/admin/servicios");
+    }
+
+    // API
+    return res.json({ mensaje: "Estado actualizado." });
+
+  } catch (error) {
+    console.error("Error cambiar estado servicio:", error);
+    return res.status(500).json({ error: "Error del servidor." });
+  }
+}
+// backend/src/controllers/usuarioController.js
+// Controlador para manejo de usuarios administradores y profesionales.
+
+import { Usuario } from "../models/usuarioModel.js";
+import { encriptar, comparar } from "../utils/encriptUtil.js";
+
+/**
+ * Crear usuario (admin o profesional)
+ */
+export async function crearUsuario(req, res) {
+  try {
+    const { nombreUsuario, correo, contrasena, rol } = req.body;
+
+    if (!nombreUsuario || !correo || !contrasena || !rol) {
+      return res.status(400).json({ error: "Faltan datos obligatorios." });
+    }
+
+    const existente = await Usuario.findOne({ where: { correo } });
+    if (existente) {
+      return res.status(400).json({ error: "El correo ya esta registrado." });
+    }
+
+    const hash = await encriptar(contrasena);
+    const foto = req.file ? req.file.filename : null;
+
+    const nuevo = await Usuario.create({
+      nombreUsuario,
+      correo,
+      contrasena: hash,
+      rol,
+      fotoUsuario: foto,
+      activo: true,
+    });
+
+    // -------------------------------------------------------------------
+    // Detectar si la solicitud viene desde un formulario EJS (multipart)
+    // y NO desde un cliente API tipo Postman.
+    // -------------------------------------------------------------------
+    if (req.headers["content-type"]?.includes("multipart/form-data")) {
+      return res.redirect("/admin/profesionales?ok=1");
+    }
+
+    // Respuesta JSON (solo si viene de una API)
+    return res.json({
+      mensaje: "Usuario creado correctamente.",
+      usuario: nuevo,
+    });
+
+  } catch (error) {
+    console.error("Error crear usuario:", error);
+    return res.status(500).json({ error: "Error del servidor." });
+  }
+}
+
+/**
+ * Listar todos los usuarios
+ */
+export async function listarUsuarios(req, res) {
+  try {
+    const lista = await Usuario.findAll();
+    return res.json(lista);
+  } catch (error) {
+    console.error("Error listar usuarios:", error);
+    return res.status(500).json({ error: "Error del servidor." });
+  }
+}
+
+/**
+ * Login
+ */
+export async function loginUsuario(req, res) {
+  try {
+    const { correo, contrasena } = req.body;
+
+    if (!correo || !contrasena) {
+      return res.status(400).render("usuarios/login", {
+        error: "Faltan datos obligatorios."
+      });
+    }
+
+    const usuario = await Usuario.findOne({ where: { correo } });
+
+    if (!usuario) {
+      return res.status(404).render("usuarios/login", {
+        error: "Usuario no encontrado."
+      });
+    }
+
+    const valido = await comparar(contrasena, usuario.contrasena);
+
+    if (!valido) {
+      return res.status(401).render("usuarios/login", {
+        error: "Credenciales incorrectas."
+      });
+    }
+
+    // Guardar sesión
+    req.session.usuarioId = usuario.id;
+    req.session.rolUsuario = usuario.rol;
+    req.session.nombreUsuario = usuario.nombreUsuario;
+
+    // Redirección según rol
+    if (usuario.rol === "admin") {
+      return res.redirect("/admin/dashboard");
+    }
+
+    if (usuario.rol === "profesional") {
+      return res.redirect("/profesional/dashboard");
+    }
+
+    // Caso extremo: rol desconocido
+    return res.redirect("/usuario/login");
+
+  } catch (error) {
+    console.error("Error login:", error);
+    return res.status(500).render("usuarios/login", {
+      error: "Error del servidor."
+    });
+  }
+}
+
+
+/**
+ * Logout
+ */
+export async function logoutUsuario(req, res) {
+  req.session.destroy(() => {
+    res.redirect("/usuario/login");
+  });
+}
+
+/**
+ * Editar usuario
+ */
+export async function editarUsuario(req, res) {
+  try {
+    const { id } = req.params;
+    const { nombreUsuario, correo, activo, rol } = req.body;
+
+    const usuario = await Usuario.findByPk(id);
+    if (!usuario) {
+      return res.status(404).json({ error: "Usuario no encontrado." });
+    }
+
+    const fotoNueva = req.file ? req.file.filename : null;
+
+    usuario.nombreUsuario = nombreUsuario || usuario.nombreUsuario;
+    usuario.correo = correo || usuario.correo;
+    if (rol) usuario.rol = rol;
+    if (activo !== undefined) usuario.activo = activo;
+    if (fotoNueva) usuario.fotoUsuario = fotoNueva;
+
+    await usuario.save();
+
+    return res.redirect("/admin/profesionales?edit=1");
+
+  } catch (error) {
+    console.error("Error editar usuario:", error);
+    return res.status(500).json({ error: "Error del servidor." });
+  }
+}
+
+/**
+ * Eliminar usuario
+ */
+export async function eliminarUsuario(req, res) {
+  try {
+    const { id } = req.params;
+
+    const usuario = await Usuario.findByPk(id);
+    if (!usuario) {
+      return res.status(404).json({ error: "Usuario no encontrado." });
+    }
+
+    await usuario.destroy();
+
+    return res.redirect("/admin/profesionales?del=1");
+
+  } catch (error) {
+    console.error("Error eliminar usuario:", error);
+    return res.status(500).json({ error: "Error del servidor." });
+  }
+}
+// backend/src/controllers/publicController.js
+
+import { Producto } from "../models/productoModel.js";
+import { Servicio } from "../models/servicioModel.js";
+import { Usuario } from "../models/usuarioModel.js";
+import { Atencion } from "../models/atencionModel.js";
+
+/* ============================================================
+   LISTAR PRODUCTOS
+   ============================================================ */
+export async function listarProductosPublic(req, res) {
+    try {
+        const lista = await Producto.findAll({
+            where: { activo: true },
+            order: [["id", "ASC"]]
+        });
+
+        return res.json(lista);
+    } catch (error) {
+        console.error("Error listar productos:", error);
+        return res.status(500).json({ error: "Error del servidor" });
+    }
+}
+
+/* ============================================================
+   LISTAR SERVICIOS
+   ============================================================ */
+export async function listarServiciosPublic(req, res) {
+    try {
+        const lista = await Servicio.findAll({
+            where: { activo: true },
+            order: [["id", "ASC"]]
+        });
+
+        return res.json(lista);
+    } catch (error) {
+        console.error("Error listar servicios:", error);
+        return res.status(500).json({ error: "Error del servidor" });
+    }
+}
+
+/* ============================================================
+   LISTAR PROFESIONALES ACTIVOS
+   ============================================================ */
+export async function listarProfesionalesPublic(req, res) {
+    try {
+        const lista = await Usuario.findAll({
+            where: { rol: "profesional", activo: true },
+            attributes: ["id", "nombreUsuario", "fotoUsuario"]
+        });
+
+        return res.json(lista);
+    } catch (error) {
+        console.error("Error listar profesionales:", error);
+        return res.status(500).json({ error: "Error del servidor" });
+    }
+}
+
+/* ============================================================
+   CREAR TICKET DESDE EL FRONTEND
+   ============================================================ */
+export async function crearAtencionPublic(req, res) {
+    try {
+        const { cliente, productos, servicios, profesionalId } = req.body;
+
+        if (!cliente) {
+            return res.status(400).json({ error: "Falta nombre del cliente" });
+        }
+
+        if (!Array.isArray(productos) || !Array.isArray(servicios)) {
+            return res.status(400).json({ error: "Formato incorrecto de productos o servicios" });
+        }
+
+        const nuevo = await Atencion.create({
+            cliente,
+            productos: JSON.stringify(productos),
+            servicios: JSON.stringify(servicios),
+            profesionalId: profesionalId || null,
+            estado: "pendiente"
+        });
+
+        return res.status(201).json({
+            mensaje: "Ticket creado correctamente",
+            ticketId: nuevo.id
+        });
+    } catch (error) {
+        console.error("Error crear ticket publico:", error);
+        return res.status(500).json({ error: "Error del servidor" });
+    }
+}
+// backend/src/controllers/profesionalController.js
+
+import { Atencion } from "../models/atencionModel.js";
+import { Venta } from "../models/ventaModel.js";
+import { VentaDetalle } from "../models/ventaDetalleModel.js";
+
+/* ============================================================
+   DASHBOARD PROFESIONAL
+   ============================================================ */
+export async function mostrarDashboardProfesional(req, res) {
+    try {
+        const profesionalId = req.session.usuarioId;
+        const nombreProfesional = req.session.nombreUsuario;
+
+        /* ---------- ESTADISTICAS ---------- */
+        const totalFacturado =
+            (await Venta.sum("total", { where: { idUsuario: profesionalId } })) || 0;
+
+        const totalAtenciones =
+            (await Venta.count({ where: { idUsuario: profesionalId } })) || 0;
+
+        const productosUsados =
+            (await VentaDetalle.sum("cantidad", {
+                include: [{ model: Venta, where: { idUsuario: profesionalId } }],
+            })) || 0;
+
+        /* ---------- COLAS ---------- */
+        // La cola propia incluye pendiente + en_progreso
+        const colaPropia = await Atencion.findAll({
+            where: { profesionalId: profesionalId, estado: ["pendiente", "en_progreso"] },
+            order: [["creado_en", "ASC"]],
+        });
+
+        // Cola global solo pendiente
+        const colaGlobal = await Atencion.findAll({
+            where: { profesionalId: null, estado: "pendiente" },
+            order: [["creado_en", "ASC"]],
+        });
+
+        const colaFinal = [...colaPropia, ...colaGlobal].sort(
+            (a, b) => new Date(a.creado_en) - new Date(b.creado_en)
+        );
+
+        /* ---------- NORMALIZACION ---------- */
+        function normalizarCampo(campo) {
+            if (!campo) return [];
+            if (Array.isArray(campo)) return campo;
+            if (typeof campo === "object") return [campo];
+            if (typeof campo === "string") {
+                try { return JSON.parse(campo); } 
+                catch { return []; }
+            }
+            return [];
+        }
+
+        colaFinal.forEach(t => {
+            t.productos = normalizarCampo(t.productos);
+            t.servicios = normalizarCampo(t.servicios);
+        });
+
+        /* ---------- TICKET ACTUAL ---------- */
+        const ticketActual = colaFinal.find(t =>
+            t.estado === "en_progreso" && t.profesionalId === profesionalId
+        ) || null;
+
+        /* ---------- COLA PENDIENTE ---------- */
+        const colaPendiente = colaFinal.filter(t => t.estado === "pendiente");
+
+        /* ---------- RENDER ---------- */
+        return res.render("profesional/dashboardProf", {
+            nombreProfesional,
+            totalFacturado,
+            totalAtenciones,
+            productosUsados,
+            ticketActual,
+            colaPendiente,
+            usuarioId: profesionalId
+        });
+
+    } catch (error) {
+        console.error("Error mostrar dashboard profesional:", error);
+        return res.send("Error interno.");
+    }
+}
+
+
+/* ============================================================
+   ESTADISTICAS PROFESIONAL
+   ============================================================ */
+export async function mostrarEstadisticasProfesional(req, res) {
+    try {
+        const profesionalId = req.session.usuarioId;
+
+        const productosMasUsados = await VentaDetalle.findAll({
+            include: [{ model: Venta, where: { idUsuario: profesionalId } }],
+            limit: 5,
+        });
+
+        const serviciosMasVendidos = await VentaDetalle.findAll({
+            include: [{ model: Venta, where: { idUsuario: profesionalId } }],
+            limit: 5,
+        });
+
+        return res.render("profesional/estadisticasProf", {
+            productosMasUsados,
+            serviciosMasVendidos,
+            nombreProfesional: req.session.nombreUsuario,
+        });
+
+    } catch (error) {
+        console.error("Error estadisticas profesional:", error);
+        return res.send("Error interno.");
+    }
+}
+
+
+/* ============================================================
+   COMPATIBILIDAD VIEJA (NO USAR)
+   ============================================================ */
+export async function tomarCliente(req, res) {
+    return res.redirect("/profesional/dashboard");
+}
+// backend/src/controllers/facturaController.js
+
+// Generador simple de PDF para factura usando PDFKit.
+
+import PDFDocument from "pdfkit";
+
+export function generarFactura(req, res) {
+  // Datos enviados desde el formulario o vista profesional
+  const { servicio, producto, total } = req.body;
+
+  // Obtener nombre del profesional desde la sesion
+  const nombreProfesional = req.session.nombreUsuario || "Profesional";
+
+  // Crear documento PDF
+  const doc = new PDFDocument();
+
+  // Encabezados para descargar
+  res.setHeader("Content-Type", "application/pdf");
+  res.setHeader(
+    "Content-Disposition",
+    "attachment; filename=factura_barberpoint.pdf"
+  );
+
+  // Contenido de la factura
+  doc.fontSize(20).text("Factura generada correctamente", { underline: true });
+  doc.moveDown();
+
+  doc.fontSize(14).text("Servicio: " + servicio);
+  doc.text("Producto: " + (producto || "Ninguno"));
+  doc.text("Total: $" + total);
+
+  doc.moveDown();
+  doc.text("Atendido por: " + nombreProfesional);
+
+  // Enviar PDF
+  doc.pipe(res);
+  doc.end();
+}
+// backend/src/middlewares/authMiddleware.js
+
+// Validar que el usuario logueado sea admin
+export function validarAccesoAdmin(req, res, next) {
+  if (req.session.rolUsuario !== "admin") {
+    return res.redirect("/usuario/login");
+  }
+  next();
+}
+
+// Validar que el usuario logueado sea profesional
+export function validarAccesoProfesional(req, res, next) {
+  if (req.session.rolUsuario !== "profesional") {
+    return res.redirect("/usuario/login");
+  }
+  next();
+}
+// backend/src/middlewares/sesionAuthMiddleware.js
+
+// Este middleware valida que exista una sesion activa en cualquier rol.
+// Si no hay sesion, se redirige al login del panel admin o al login general.
+
+export function validarSesion(req, res, next) {
+  // Si no hay sesion, redirigir al login unico
+  if (!req.session.usuarioId) {
+    return res.redirect("/usuario/login");
+  }
+  next();
+}
+// backend/src/middlewares/subirImageMniddleware.js
+
+// Middleware mejorado para subir imagenes con Multer.
+// Maneja errores y permite responder distinto si la ruta es HTML o JSON.
+
+import multer from "multer";
+import path from "path";
+
+// Extensiones permitidas
+const extensionesPermitidas = ["jpg", "jpeg", "png"];
+
+// Configuracion de almacenamiento
+const storage = multer.diskStorage({
+  destination: (req, file, cb) => {
+    cb(null, "src/uploads/");
+  },
+
+  filename: (req, file, cb) => {
+    const extension = path.extname(file.originalname).toLowerCase();
+    const nombreFinal = Date.now() + extension;
+    cb(null, nombreFinal);
+  }
+});
+
+// Filtro para validar extension
+function filtroDeImagen(req, file, cb) {
+  const extension = path.extname(file.originalname).toLowerCase().replace(".", "");
+  if (!extensionesPermitidas.includes(extension)) {
+    return cb(new Error("Solo se permiten imagenes JPG o PNG"));
+  }
+  cb(null, true);
+}
+
+// Multer base
+const upload = multer({
+  storage,
+  fileFilter: filtroDeImagen,
+  limits: { fileSize: 2 * 1024 * 1024 } // maximo 2MB
+}).single("imagen"); // IMPORTANTE: debe coincidir con el name del input
+                     // <input type="file" name="imagen">
+
+// Middleware final con manejo de errores
+export function subirImagenMiddleware(req, res, next) {
+  try {
+    upload(req, res, function (err) {
+      // Error propio de Multer
+      if (err instanceof multer.MulterError) {
+        const mensaje = "Error en la carga de la imagen: " + err.message;
+        return manejarError(req, res, mensaje);
+      }
+
+      // Error manual (extension, etc.)
+      if (err) {
+        const mensaje = "Error al procesar la imagen: " + err.message;
+        return manejarError(req, res, mensaje);
+      }
+
+      // Si no hubo archivo
+      // Nota: en editar producto el archivo puede ser opcional
+      if (!req.file && req.method === "POST" && req.url.includes("crear")) {
+        return manejarError(req, res, "Debe seleccionar una imagen");
+      }
+
+      // Todo OK
+      next();
+    });
+  } catch (error) {
+    const mensaje = "Error inesperado al subir la imagen";
+    return manejarError(req, res, mensaje);
+  }
+}
+
+// Funcion auxiliar para decidir si devolver HTML o JSON
+function manejarError(req, res, mensaje) {
+  const aceptaJson = req.headers.accept && req.headers.accept.includes("application/json");
+
+  if (aceptaJson) {
+    return res.status(400).json({ ok: false, error: mensaje });
+  }
+
+  // Renderizamos una vista de error generica para admins
+  return res.status(400).render("errores/errorImagen", { mensaje });
+}
+// backend/src/config/dbConfig.js
+
+// Configuracion de la conexion a MariaDB usando variables de entorno
+
+import { Sequelize } from "sequelize";
+import dotenv from "dotenv";
+
+dotenv.config(); // Cargar variables desde .env
+
+// Crear instancia de Sequelize
+export const sequelize = new Sequelize(
+  process.env.DB_NAME,
+  process.env.DB_USER,
+  process.env.DB_PASS,
+  {
+    host: process.env.DB_HOST,
+    port: process.env.DB_PORT,
+    dialect: "mariadb",
+    logging: false, // Desactivar logs SQL
+  }
+);
+
+// Funcion para probar la conexion a la base de datos
+export async function testConnection() {
+  try {
+    await sequelize.authenticate();
+    console.log("Conexion a MariaDB exitosa.");
+  } catch (error) {
+    console.error("Error al conectar a MariaDB:", error);
+  }
+}
+// backend/src/utils/encriptUtil.js
+
+// Utilitario para encriptar y comparar contrasenas usando bcryptjs
+
+import bcrypt from "bcryptjs";
+
+/**
+ * Encripta una contrasena de texto plano antes de guardarla en la base de datos.
+ * @param {string} textoPlano - Contrasena sin encriptar
+ * @returns {Promise<string>} Hash encriptado
+ */
+export async function encriptar(textoPlano) {
+  const salt = await bcrypt.genSalt(10); // Genera una sal para fortalecer el hash
+  const hash = await bcrypt.hash(textoPlano, salt);
+  return hash;
+}
+
+/**
+ * Compara una contrasena ingresada con el hash guardado en la base de datos.
+ * @param {string} textoPlano - Contrasena sin encriptar
+ * @param {string} hashGuardado - Hash guardado en la base de datos
+ * @returns {Promise<boolean>} true si coinciden, false si no
+ */
+export async function comparar(textoPlano, hashGuardado) {
+  return bcrypt.compare(textoPlano, hashGuardado);
+}
+<!-- backend/src/views/layout/layout.ejs -->
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title><%= titulo %></title>
+
+    <!-- Viewport requerido para responsive -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <!-- CSS general -->
+    <link rel="stylesheet" href="/public/style.css">
+</head>
+
+<body>
+
+    <!-- Header global -->
+    <%- include("header.ejs") %>
+
+    <!-- Navbar dinamico (admin o profesional) -->
+    <% if (navbar) { %>
+        <%- include(navbar) %>
+    <% } %>
+
+    <!-- Contenido principal -->
+    <main>
+        <%- body %>
+    </main>
+
+    <!-- Footer global -->
+    <%- include("footer.ejs") %>
+
+</body>
+</html>
+<!-- backend/src/views/layout/footer.ejs -->
+
+<!-- Bootstrap scripts -->
+<script
+    src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js">
+</script>
+
+</body>
+</html>
+<!-- backend/src/views/layout/header.ejs -->
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <!-- Titulo generico -->
+    <title>BarberPoint</title>
+
+    <!-- Bootstrap CDN para estilos simples y TP-friendly -->
+    <link
+        href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css"
+        rel="stylesheet"
+    >
+
+    <!-- Estilos generales opcionales -->
+    <style>
+        body {
+            background-color: #f5f5f5;
+        }
+        .navbar-brand {
+            font-weight: bold;
+        }
+    </style>
+</head>
+
+<body>
+<!-- backend/src/views/admin/crudServiciosAdmin.ejs -->
+
+<%- include("../layout/header.ejs") %>
+<%- include("../partials/navbarAdminPartial.ejs") %>
+
+<div class="container mt-4">
+
+    <h1>Gestion de Servicios</h1>
+    <hr>
+
+    <!-- ========================= -->
+    <!--   LISTA DE SERVICIOS      -->
+    <!-- ========================= -->
+    <h3>Servicios disponibles</h3>
+
+    <table class="table table-bordered text-center">
+        <thead class="table-dark">
+            <tr>
+                <th>ID</th>
+                <th>Imagen</th>
+                <th>Servicio</th>
+                <th>Precio Base</th>
+                <th>Activo</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            <% servicios.forEach(s => { %>
+                <tr>
+                    <td><%= s.id %></td>
+
+                    <!-- MINIATURA -->
+                    <td>
+                        <% if (s.imagen) { %>
+                            <img src="/uploads/<%= s.imagen %>" width="60" class="rounded">
+                        <% } else { %>
+                            <span class="text-muted">Sin imagen</span>
+                        <% } %>
+                    </td>
+
+                    <td><%= s.nombreServicio %></td>
+                    <td>$<%= s.precioBase %></td>
+                    <td><%= s.activo ? "Sí" : "No" %></td>
+
+                    <td>
+                        <!-- BOTON EDITAR -->
+                        <button class="btn btn-warning btn-sm"
+                            data-bs-toggle="modal"
+                            data-bs-target="#modalEditarServ<%= s.id %>">
+                            Editar
+                        </button>
+
+                        <!-- BOTON BORRAR -->
+                        <form action="/api/servicios/eliminar/<%= s.id %>" method="POST" class="d-inline">
+                            <button class="btn btn-danger btn-sm"
+                                onclick="return confirm('¿Seguro deseas eliminar este servicio?')">
+                                Borrar
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+            <% }) %>
+        </tbody>
+    </table>
+
+    <!-- ========================= -->
+    <!--   MODALES EDITAR (AFUERA) -->
+    <!-- ========================= -->
+
+    <% servicios.forEach(s => { %>
+    <div class="modal fade" id="modalEditarServ<%= s.id %>" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+
+                <div class="modal-header">
+                    <h5 class="modal-title">Editar Servicio</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+
+                <form action="/api/servicios/editar/<%= s.id %>" method="POST" enctype="multipart/form-data">
+                    <div class="modal-body">
+
+                        <div class="mb-3">
+                            <label class="form-label">Nombre del servicio:</label>
+                            <input
+                                type="text"
+                                name="nombreServicio"
+                                class="form-control"
+                                value="<%= s.nombreServicio %>"
+                                required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Precio base:</label>
+                            <input
+                                type="number"
+                                name="precioBase"
+                                class="form-control"
+                                value="<%= s.precioBase %>"
+                                required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Nueva imagen (opcional):</label>
+                            <input type="file" name="imagen" class="form-control">
+                        </div>
+
+                    </div>
+
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="submit" class="btn btn-primary">Guardar cambios</button>
+                    </div>
+                </form>
+
+            </div>
+        </div>
+    </div>
+    <% }) %>
+
+    <hr class="my-5">
+
+    <!-- ========================= -->
+    <!--   FORMULARIO DE ALTA      -->
+    <!-- ========================= -->
+    <h3>Agregar Servicio</h3>
+
+    <form action="/api/servicios" method="POST" enctype="multipart/form-data">
+
+        <div class="mb-3">
+            <label class="form-label">Nombre del servicio:</label>
+            <input type="text" name="nombreServicio" class="form-control" required>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Precio base:</label>
+            <input type="number" name="precioBase" class="form-control" required>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Imagen:</label>
+            <input type="file" name="imagen" class="form-control">
+        </div>
+
+        <button class="btn btn-success" type="submit">Guardar</button>
+    </form>
+
+</div>
+
+<%- include("../layout/footer.ejs") %>
+<!-- backend/src/views/admin/crudProductosAdmin.ejs -->
+
+<%- include("../layout/header.ejs") %>
+<%- include("../partials/navbarAdminPartial.ejs") %>
+
+<div class="container mt-4">
+
+    <h1>Gestion de Productos</h1>
+
+    <hr>
+
+    <!-- ========================= -->
+    <!--  LISTADO DE PRODUCTOS     -->
+    <!-- ========================= -->
+    <h3>Productos existentes</h3>
+
+    <table class="table table-bordered text-center">
+        <thead class="table-dark">
+            <tr>
+                <th>ID</th>
+                <th>Imagen</th> <!-- NUEVA COLUMNA -->
+                <th>Nombre</th>
+                <th>Categoria</th>
+                <th>Precio</th>
+                <th>Activo</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            <% productos.forEach(p => { %>
+                <tr>
+                    <td><%= p.id %></td>
+
+                    <!-- MINIATURA DE LA IMAGEN -->
+                    <td>
+                        <% if (p.imagen) { %>
+                            <img src="/uploads/<%= p.imagen %>" width="60" class="rounded">
+                        <% } else { %>
+                            <span class="text-muted">Sin imagen</span>
+                        <% } %>
+                    </td>
+
+                    <td><%= p.nombreProducto %></td>
+                    <td><%= p.categoria %></td>
+                    <td>$<%= p.precio %></td>
+                    <td><%= p.activo ? "Sí" : "No" %></td>
+
+                    <td>
+
+                        <!-- BOTÓN EDITAR -->
+                        <button class="btn btn-warning btn-sm"
+                            data-bs-toggle="modal"
+                            data-bs-target="#modalEditarProd<%= p.id %>">
+                            Editar
+                        </button>
+
+                        <!-- BOTON ELIMINAR -->
+                        <form action="/api/productos/eliminar/<%= p.id %>" method="POST" class="d-inline">
+                            <button class="btn btn-danger btn-sm"
+                                onclick="return confirm('¿Seguro deseas eliminar este producto?')">
+                                Borrar
+                            </button>
+                        </form>
+
+                    </td>
+                </tr>
+
+                <!-- ========================= -->
+                <!--      MODAL DE EDICION      -->
+                <!-- ========================= -->
+                <div class="modal fade" id="modalEditarProd<%= p.id %>" tabindex="-1">
+                    <div class="modal-dialog">
+                        <div class="modal-content">
+
+                            <div class="modal-header">
+                                <h5 class="modal-title">Editar Producto</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                            </div>
+
+                            <form action="/api/productos/editar/<%= p.id %>" method="POST" enctype="multipart/form-data">
+                                <div class="modal-body">
+
+                                    <div class="mb-3">
+                                        <label class="form-label">Nombre del producto:</label>
+                                        <input
+                                            type="text"
+                                            name="nombreProducto"
+                                            class="form-control"
+                                            value="<%= p.nombreProducto %>"
+                                            required>
+                                    </div>
+
+                                    <div class="mb-3">
+                                        <label class="form-label">Categoria:</label>
+                                        <input
+                                            type="text"
+                                            name="categoria"
+                                            class="form-control"
+                                            value="<%= p.categoria %>"
+                                            required>
+                                    </div>
+
+                                    <div class="mb-3">
+                                        <label class="form-label">Precio:</label>
+                                        <input
+                                            type="number"
+                                            name="precio"
+                                            class="form-control"
+                                            value="<%= p.precio %>"
+                                            required>
+                                    </div>
+
+                                    <div class="mb-3">
+                                        <label class="form-label">Stock:</label>
+                                        <input
+                                            type="number"
+                                            name="stock"
+                                            class="form-control"
+                                            value="<%= p.stock %>">
+                                    </div>
+
+                                    <div class="mb-3">
+                                        <label class="form-label">Nueva imagen (opcional):</label>
+                                        <input type="file" name="imagen" class="form-control">
+                                    </div>
+
+                                </div>
+
+                                <div class="modal-footer">
+                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                                    <button type="submit" class="btn btn-primary">Guardar cambios</button>
+                                </div>
+                            </form>
+
+                        </div>
+                    </div>
+                </div>
+                <!-- FIN MODAL -->
+
+            <% }) %>
+        </tbody>
+    </table>
+
+    <hr class="my-5">
+
+    <!-- ========================= -->
+    <!--  FORMULARIO DE ALTA       -->
+    <!-- ========================= -->
+    <h3>Agregar Producto</h3>
+
+    <form action="/api/productos/crear" method="POST" enctype="multipart/form-data">
+
+        <div class="mb-3">
+            <label class="form-label">Nombre del producto:</label>
+            <input type="text" name="nombreProducto" class="form-control" required>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Categoria:</label>
+            <input type="text" name="categoria" class="form-control" required>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Precio:</label>
+            <input type="number" name="precio" class="form-control" required>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Stock:</label>
+            <input type="number" name="stock" class="form-control">
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Imagen:</label>
+            <input type="file" name="imagen" class="form-control">
+        </div>
+
+        <button class="btn btn-success" type="submit">Guardar</button>
+
+    </form>
+
+</div>
+
+<%- include("../layout/footer.ejs") %>
+<!-- backend/src/views/admin/estadisticasAdmin.ejs -->
+
+<%- include("../layout/header.ejs") %>
+<%- include("../partials/navbarAdminPartial.ejs") %>
+
+<div class="container mt-4">
+
+    <h1>Estadisticas Generales</h1>
+    <p>Datos basados en ventas reales del sistema.</p>
+
+    <hr>
+
+    <!-- TOTAL VENTAS -->
+    <h4>Total de ventas del sistema</h4>
+    <p><strong>$ <%= totalVentas %></strong></p>
+
+    <hr>
+
+    <!-- PROFESIONALES QUE MAS FACTURAN -->
+    <h4>Profesionales que más facturan</h4>
+    <ul>
+        <% profMasFacturan.forEach(p => { %>
+            <li><strong><%= p.nombre %></strong> - $<%= p.totalFacturado %></li>
+        <% }) %>
+
+        <% if (profMasFacturan.length === 0) { %>
+            <li>No hay ventas registradas aún.</li>
+        <% } %>
+    </ul>
+
+    <hr>
+
+    <!-- SERVICIOS MAS VENDIDOS -->
+    <h4>Servicios más pedidos</h4>
+    <ul>
+        <% serviciosMasVendidos.forEach(s => { %>
+            <li><%= s.nombre %> - <%= s.cantidad %> veces</li>
+        <% }) %>
+
+        <% if (serviciosMasVendidos.length === 0) { %>
+            <li>No hay servicios vendidos aún.</li>
+        <% } %>
+    </ul>
+
+    <hr>
+
+    <!-- PRODUCTOS MAS USADOS -->
+    <h4>Productos más vendidos</h4>
+    <ul>
+        <% productosMasVendidos.forEach(p => { %>
+            <li><%= p.nombre %> - <%= p.cantidad %> usos</li>
+        <% }) %>
+
+        <% if (productosMasVendidos.length === 0) { %>
+            <li>No hay productos vendidos aún.</li>
+        <% } %>
+    </ul>
+
+    <hr>
+
+    <!-- TOTAL POR PROFESIONAL -->
+    <h4>Total facturado por cada profesional</h4>
+    <ul>
+        <% totalPorProfesional.forEach(p => { %>
+            <li><%= p.nombre %> - $<%= p.total %></li>
+        <% }) %>
+
+        <% if (totalPorProfesional.length === 0) { %>
+            <li>No hay ventas registradas.</li>
+        <% } %>
+    </ul>
+
+</div>
+
+<%- include("../layout/footer.ejs") %>
+<!-- backend/src/views/admin/crudProfAdmin.ejs -->
+
+<%- include("../layout/header.ejs") %>
+<%- include("../partials/navbarAdminPartial.ejs") %>
+
+<div class="container mt-4">
+
+    <h1>Gestion de Profesionales</h1>
+    <hr>
+
+    <!-- ========================= -->
+    <!--   LISTA DE PROFESIONALES  -->
+    <!-- ========================= -->
+    <h3>Profesionales registrados</h3>
+
+    <table class="table table-bordered text-center">
+        <thead class="table-dark">
+            <tr>
+                <th>ID</th>
+                <th>Foto</th>      <!-- NUEVA COLUMNA -->
+                <th>Nombre</th>
+                <th>Correo</th>
+                <th>Activo</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            <% profesionales.forEach(p => { %>
+                <tr>
+                    <td><%= p.id %></td>
+
+                    <!-- FOTO DEL PROFESIONAL -->
+                    <td>
+                        <% if (p.fotoUsuario) { %>
+                            <img src="/uploads/<%= p.fotoUsuario %>" width="60" class="rounded">
+                        <% } else { %>
+                            <span class="text-muted">Sin foto</span>
+                        <% } %>
+
+                    </td>
+
+                    <td><%= p.nombreUsuario %></td>
+                    <td><%= p.correo %></td>
+                    <td><%= p.activo ? "Sí" : "No" %></td>
+
+                    <!-- ACCIONES -->
+                    <td>
+
+                        <!-- BOTON EDITAR -->
+                        <button class="btn btn-warning btn-sm"
+                            data-bs-toggle="modal"
+                            data-bs-target="#modalEditar<%= p.id %>">
+                            Editar
+                        </button>
+
+                        <!-- BOTON ELIMINAR -->
+                        <form action="/usuario/eliminar/<%= p.id %>" method="POST" class="d-inline">
+                            <button class="btn btn-danger btn-sm" onclick="return confirm('¿Seguro de eliminar?')">
+                                Borrar
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+
+                <!-- ========================= -->
+                <!--      MODAL DE EDICION      -->
+                <!-- ========================= -->
+                <div class="modal fade" id="modalEditar<%= p.id %>" tabindex="-1">
+                    <div class="modal-dialog">
+                        <div class="modal-content">
+
+                            <div class="modal-header">
+                                <h5 class="modal-title">Editar Profesional</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                            </div>
+
+                            <form action="/usuario/editar/<%= p.id %>" method="POST" enctype="multipart/form-data">
+                                <div class="modal-body">
+
+                                    <div class="mb-3">
+                                        <label class="form-label">Nombre:</label>
+                                        <input
+                                            type="text"
+                                            name="nombreUsuario"
+                                            class="form-control"
+                                            value="<%= p.nombreUsuario %>"
+                                            required
+                                        >
+                                    </div>
+
+                                    <div class="mb-3">
+                                        <label class="form-label">Correo:</label>
+                                        <input
+                                            type="email"
+                                            name="correo"
+                                            class="form-control"
+                                            value="<%= p.correo %>"
+                                            required
+                                        >
+                                    </div>
+
+                                    <div class="mb-3">
+                                        <label class="form-label">Contrasena (si querés cambiarla):</label>
+                                        <input
+                                            type="password"
+                                            name="contrasena"
+                                            class="form-control"
+                                        >
+                                    </div>
+
+                                    <!-- INPUT DE FOTO -->
+                                    <div class="mb-3">
+                                        <label class="form-label">Nueva foto (opcional):</label>
+                                        <input
+                                            type="file"
+                                            name="imagen"
+                                            class="form-control"
+                                        >
+                                    </div>
+
+                                </div>
+
+                                <div class="modal-footer">
+                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                                    <button type="submit" class="btn btn-primary">Guardar cambios</button>
+                                </div>
+                            </form>
+
+                        </div>
+                    </div>
+                </div>
+                <!-- FIN MODAL -->
+
+            <% }) %>
+        </tbody>
+    </table>
+
+    <hr class="my-5">
+
+    <!-- ========================= -->
+    <!--     FORMULARIO DE ALTA    -->
+    <!-- ========================= -->
+    <h3>Crear Profesional</h3>
+
+    <!-- RUTA CORRECTA para crear profesional -->
+    <form action="/usuario/crear" method="POST" enctype="multipart/form-data">
+
+        <div class="mb-3">
+            <label class="form-label">Nombre:</label>
+            <input type="text" name="nombreUsuario" class="form-control" required>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Correo:</label>
+            <input type="email" name="correo" class="form-control" required>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Contrasena:</label>
+            <input type="password" name="contrasena" class="form-control" required>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Foto (opcional):</label>
+            <input type="file" name="imagen" class="form-control">
+        </div>
+
+        <!-- Campo obligatorio para indicar que el usuario es profesional -->
+        <input type="hidden" name="rol" value="profesional">
+
+        <button class="btn btn-success" type="submit">Crear</button>
+    </form>
+
+</div>
+
+<%- include("../layout/footer.ejs") %>
+<!-- backend/src/views/admin/dashboardAdmin.ejs -->
+
+<%- include("../layout/header.ejs") %>
+<%- include("../partials/navbarAdminPartial.ejs") %>
+
+<div class="container mt-4">
+
+    <h1>Panel del Administrador</h1>
+    <p>Bienvenido al panel general del sistema BarberPoint.</p>
+
+    <hr>
+
+    <div class="row">
+
+        <div class="col-md-4">
+            <div class="card p-3 shadow-sm">
+                <h4>Productos</h4>
+                <p>Gestion de productos del sistema.</p>
+                <a href="/admin/productos" class="btn btn-primary">Ir</a>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card p-3 shadow-sm">
+                <h4>Profesionales</h4>
+                <p>Gestionar usuarios profesionales.</p>
+                <a href="/admin/profesionales" class="btn btn-primary">Ir</a>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card p-3 shadow-sm">
+                <h4>Servicios</h4>
+                <p>Gestion de servicios de la barberia.</p>
+                <a href="/admin/servicios" class="btn btn-primary">Ir</a>
+            </div>
+        </div>
+
+    </div>
+
+    <hr>
+
+    <a href="/admin/estadisticas" class="btn btn-secondary">
+        Ver estadisticas
+    </a>
+
+</div>
+
+<%- include("../layout/footer.ejs") %>
+<!-- backend/src/views/admin/loginAdmin.ejs -->
+
+<%- include("../layout/header.ejs") %>
+
+<div class="container mt-5" style="max-width: 450px;">
+
+    <h2 class="mb-4">Login</h2>
+
+    <% if (typeof error !== "undefined") { %>
+        <div class="alert alert-danger"><%= error %></div>
+    <% } %>
+
+    <form action="/admin/login" method="POST">
+
+        <div class="mb-3">
+            <label class="form-label">Correo:</label>
+            <input type="email" name="correo" class="form-control" required>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Contrasena:</label>
+            <input type="password" name="contrasena" class="form-control" required>
+        </div>
+
+        <button class="btn btn-primary w-100" type="submit">
+            Ingresar
+        </button>
+
+    </form>
+
+</div>
+
+<%- include("../layout/footer.ejs") %>
+<!-- backend/src/views/errores/errorImagen.ejs -->
+
+<%- include("../layout/header.ejs") %>
+
+<div class="container mt-4">
+    <div class="alert alert-danger">
+        <h4>Error al subir la imagen</h4>
+        <p><%= mensaje %></p>
+    </div>
+
+    <a href="javascript:history.back()" class="btn btn-secondary">
+        Volver
+    </a>
+</div>
+
+<%- include("../layout/footer.ejs") %>
+<!-- backend/src/views/usuarios/login.ejs -->
+
+<%- include("../layout/header.ejs") %>
+
+<div class="container mt-5" style="max-width: 450px;">
+
+    <h2 class="mb-4">Iniciar Sesion</h2>
+
+    <% if (typeof error !== "undefined") { %>
+        <div class="alert alert-danger"><%= error %></div>
+    <% } %>
+
+    <!-- Enviamos al login unificado /usuario/login -->
+    <form action="/usuario/login" method="POST">
+
+        <div class="mb-3">
+            <label class="form-label">Correo:</label>
+            <input type="email" name="correo" class="form-control" required>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Contrasena:</label>
+            <input type="password" name="contrasena" class="form-control" required>
+        </div>
+
+        <button class="btn btn-primary w-100" type="submit">
+            Ingresar
+        </button>
+
+    </form>
+
+</div>
+
+<%- include("../layout/footer.ejs") %>
+<!-- backend/src/views/partials/navbarAdminPartial.ejs -->
+
+<style>
+    /* Sidebar solo en mobile */
+    @media (max-width: 991px) {
+        #sidebarAdmin {
+            position: fixed;
+            top: 0;
+            left: -260px;
+            width: 260px;
+            height: 100%;
+            background-color: #212529;
+            padding-top: 60px;
+            transition: left 0.3s ease;
+            z-index: 2000;
+        }
+
+        #sidebarAdmin a {
+            color: white;
+            display: block;
+            padding: 12px 20px;
+            text-decoration: none;
+            border-bottom: 1px solid #343a40;
+        }
+
+        #sidebarAdmin a:hover {
+            background-color: #343a40;
+        }
+
+        #overlayAdmin {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.4);
+            display: none;
+            z-index: 1500;
+        }
+    }
+
+    /* Ocultar el botón hamburguesa en pantallas grandes */
+    @media (min-width: 992px) {
+        #btnHamburguesaAdmin {
+            display: none;
+        }
+        #sidebarAdmin {
+            display: none;
+        }
+        #overlayAdmin {
+            display: none;
+        }
+    }
+</style>
+
+
+<!-- NAVBAR DESKTOP (visible en pantallas grandes) -->
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark px-3 d-none d-lg-flex">
+    <a class="navbar-brand" href="/admin/">BarberPoint Admin</a>
+
+    <div class="collapse navbar-collapse show">
+        <ul class="navbar-nav me-auto">
+
+            <li class="nav-item"><a class="nav-link" href="/admin/">Dashboard</a></li>
+            <li class="nav-item"><a class="nav-link" href="/admin/productos">Productos</a></li>
+            <li class="nav-item"><a class="nav-link" href="/admin/profesionales">Profesionales</a></li>
+            <li class="nav-item"><a class="nav-link" href="/admin/servicios">Servicios</a></li>
+            <li class="nav-item"><a class="nav-link" href="/admin/estadisticas">Estadisticas</a></li>
+
+        </ul>
+
+        <a href="/usuario/logout" class="btn btn-outline-light">Salir</a>
+    </div>
+</nav>
+
+
+<!-- NAVBAR MOBILE (hamburguesa) -->
+<nav class="navbar navbar-dark bg-dark px-3 d-lg-none">
+    <button id="btnHamburguesaAdmin" class="btn btn-outline-light" onclick="abrirSidebarAdmin()">☰</button>
+    <span class="navbar-brand ms-2">Admin</span>
+</nav>
+
+
+<!-- SIDEBAR MOBILE -->
+<div id="sidebarAdmin">
+    <a href="/admin/">Dashboard</a>
+    <a href="/admin/productos">Productos</a>
+    <a href="/admin/profesionales">Profesionales</a>
+    <a href="/admin/servicios">Servicios</a>
+    <a href="/admin/estadisticas">Estadisticas</a>
+    <a href="/usuario/logout">Cerrar sesion</a>
+</div>
+
+<!-- CAPA OSCURA -->
+<div id="overlayAdmin" onclick="cerrarSidebarAdmin()"></div>
+
+
+<script>
+    function abrirSidebarAdmin() {
+        document.getElementById("sidebarAdmin").style.left = "0px";
+        document.getElementById("overlayAdmin").style.display = "block";
+    }
+
+    function cerrarSidebarAdmin() {
+        document.getElementById("sidebarAdmin").style.left = "-260px";
+        document.getElementById("overlayAdmin").style.display = "none";
+    }
+</script>
+<!-- backend/src/views/partials/mensajesPartial.ejs -->
+
+<% if (typeof mensaje !== "undefined" && mensaje) { %>
+    <div class="alert alert-success"><%= mensaje %></div>
+<% } %>
+
+<% if (typeof error !== "undefined" && error) { %>
+    <div class="alert alert-danger"><%= error %></div>
+<% } %>
+<!-- backend/src/views/partials/navbarProfPartial.ejs -->
+
+<style>
+    /* Sidebar solo en mobile */
+    @media (max-width: 991px) {
+        #sidebarProf {
+            position: fixed;
+            top: 0;
+            left: -260px;
+            width: 260px;
+            height: 100%;
+            background-color: #0d6efd;
+            padding-top: 60px;
+            transition: left 0.3s ease;
+            z-index: 2000;
+        }
+
+        #sidebarProf a {
+            color: white;
+            display: block;
+            padding: 12px 20px;
+            text-decoration: none;
+            border-bottom: 1px solid rgba(255,255,255,0.2);
+        }
+
+        #sidebarProf a:hover {
+            background-color: rgba(0,0,0,0.2);
+        }
+
+        #overlayProf {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.4);
+            display: none;
+            z-index: 1500;
+        }
+    }
+
+    @media (min-width: 992px) {
+        #btnHamburguesaProf {
+            display: none;
+        }
+        #sidebarProf {
+            display: none;
+        }
+        #overlayProf {
+            display: none;
+        }
+    }
+</style>
+
+
+<!-- NAVBAR DESKTOP -->
+<nav class="navbar navbar-expand-lg navbar-dark bg-primary px-3 d-none d-lg-flex">
+    <a class="navbar-brand" href="/profesional/dashboard">
+        BarberPoint Profesional
+    </a>
+
+    <div class="collapse navbar-collapse show">
+        <ul class="navbar-nav me-auto">
+
+            <li class="nav-item"><a class="nav-link" href="/profesional/dashboard">Dashboard</a></li>
+            <li class="nav-item"><a class="nav-link" href="/profesional/estadisticas">Estadisticas</a></li>
+
+        </ul>
+
+        <a href="/usuario/logout" class="btn btn-outline-light">Salir</a>
+    </div>
+</nav>
+
+
+<!-- NAVBAR MOBILE -->
+<nav class="navbar navbar-dark bg-primary px-3 d-lg-none">
+    <button id="btnHamburguesaProf" class="btn btn-outline-light" onclick="abrirSidebarProf()">☰</button>
+    <span class="navbar-brand ms-2">Profesional</span>
+</nav>
+
+
+<!-- SIDEBAR MOBILE -->
+<div id="sidebarProf">
+    <a href="/profesional/dashboard">Dashboard</a>
+    <a href="/profesional/registrar">Registrar atencion</a>
+    <a href="/profesional/estadisticas">Estadisticas</a>
+    <a href="/usuario/logout">Cerrar sesion</a>
+</div>
+
+<div id="overlayProf" onclick="cerrarSidebarProf()"></div>
+
+
+<script>
+    function abrirSidebarProf() {
+        document.getElementById("sidebarProf").style.left = "0px";
+        document.getElementById("overlayProf").style.display = "block";
+    }
+
+    function cerrarSidebarProf() {
+        document.getElementById("sidebarProf").style.left = "-260px";
+        document.getElementById("overlayProf").style.display = "none";
+    }
+</script>
+<!-- backend/src/views/profesional/loginProf.ejs -->
+
+<%- include("../layout/header.ejs") %>
+
+<div class="container mt-5" style="max-width: 450px;">
+
+    <h2 class="mb-4">Login Profesional</h2>
+
+    <form id="loginForm">
+        <div class="mb-3">
+            <label class="form-label">Correo:</label>
+            <input type="email" id="correo" class="form-control" required>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Contrasena:</label>
+            <input type="password" id="contrasena" class="form-control" required>
+        </div>
+
+        <button type="button" onclick="iniciarSesion()" class="btn btn-primary w-100">
+            Ingresar
+        </button>
+    </form>
+
+</div>
+
+<script>
+// Login simple para profesionales
+async function iniciarSesion() {
+    const correo = document.getElementById("correo").value;
+    const contrasena = document.getElementById("contrasena").value;
+
+    const res = await fetch("/api/usuarios/login", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({ correo, contrasena })
+    });
+
+    const data = await res.json();
+
+    if (data.usuario && data.usuario.rol === "profesional") {
+        window.location.href = "/profesional/dashboard";
+    } else {
+        alert("Credenciales incorrectas o rol invalido");
+    }
+}
+</script>
+
+<%- include("../layout/footer.ejs") %>
+<!-- backend/src/views/profesional/dashboardProf.ejs -->
+
+<%- include("../layout/header.ejs") %>
+<%- include("../partials/navbarProfPartial.ejs") %>
+
+<div class="container mt-4">
+
+    <h1>Panel del Profesional</h1>
+    <h5 class="text-muted">Bienvenido, <%= nombreProfesional %></h5>
+
+    <hr>
+
+    <!-- ======================== -->
+    <!--     TICKET ACTUAL        -->
+    <!-- ======================== -->
+
+    <% if (ticketActual) { %>
+
+        <div class="card shadow-lg mb-4 border-success">
+            <div class="card-body">
+
+                <h3 class="text-success">Atendiendo a <%= ticketActual.cliente %></h3>
+                <p class="mb-1"><strong>Ticket:</strong> #<%= ticketActual.id %></p>
+
+                <p><strong>Productos:</strong>
+                    <% if (ticketActual.productos.length === 0) { %>
+                        <span class="text-muted">Ninguno</span>
+                    <% } else { %>
+                        <% ticketActual.productos.forEach(p => { %>
+                            <span class="badge bg-primary me-1"><%= p.nombre || p %></span>
+                        <% }) %>
+                    <% } %>
+                </p>
+
+                <p><strong>Servicios:</strong>
+                    <% if (ticketActual.servicios.length === 0) { %>
+                        <span class="text-muted">Ninguno</span>
+                    <% } else { %>
+                        <% ticketActual.servicios.forEach(s => { %>
+                            <span class="badge bg-success me-1"><%= s.nombre || s %></span>
+                        <% }) %>
+                    <% } %>
+                </p>
+
+                <form method="POST" action="/profesional/atencion/finalizar/<%= ticketActual.id %>">
+                    <button class="btn btn-success btn-lg w-100">Finalizar servicio</button>
+                </form>
+
+            </div>
+        </div>
+
+        <hr>
+
+    <% } %>
+
+    <!-- ======================== -->
+    <!--   COLA DE PENDIENTES     -->
+    <!-- ======================== -->
+
+    <h4>Cola de clientes</h4>
+
+    <% if (colaPendiente.length === 0) { %>
+
+        <div class="alert alert-info">No hay clientes en cola.</div>
+
+    <% } else { %>
+
+        <div class="row">
+
+            <% colaPendiente.forEach(t => { %>
+
+                <div class="col-md-4">
+                    <div class="card shadow-sm mb-3">
+                        <div class="card-body">
+
+                            <h5 class="card-title"><%= t.cliente %></h5>
+                            <p class="small text-muted">Ticket #<%= t.id %></p>
+
+                            <% if (!ticketActual) { %>
+                                <!-- Se puede tomar -->
+                                <form method="POST" action="/profesional/atencion/tomar/<%= t.id %>">
+                                    <button class="btn btn-primary w-100 btn-sm">
+                                        Tomar cliente
+                                    </button>
+                                </form>
+                            <% } else { %>
+                                <!-- Ya hay uno tomado -->
+                                <button class="btn btn-secondary w-100 btn-sm" disabled>
+                                    Ocupado
+                                </button>
+                            <% } %>
+
+                        </div>
+                    </div>
+                </div>
+
+            <% }) %>
+
+        </div>
+
+    <% } %>
+
+</div>
+
+<script>
+    setTimeout(() => { window.location.reload(); }, 5000);
+</script>
+
+<%- include("../layout/footer.ejs") %>
+<!-- backend/src/views/profesional/estadisticasProf.ejs -->
+
+<%- include("../layout/header.ejs") %>
+<%- include("../partials/navbarProfPartial.ejs") %>
+
+<div class="container mt-4">
+    <h1>Estadisticas del Profesional</h1>
+
+    <p>Esta pagina muestra estadisticas basicas sobre las ventas del profesional.</p>
+
+    <hr>
+
+    <h4>Servicios mas realizados</h4>
+    <ul>
+        <% serviciosMasVendidos.forEach(item => { %>
+            <li><%= item.nombre %> - <%= item.cantidad %> veces</li>
+        <% }) %>
+    </ul>
+
+    <hr>
+
+    <h4>Productos mas utilizados</h4>
+    <ul>
+        <% productosMasUsados.forEach(item => { %>
+            <li><%= item.nombre %> - <%= item.cantidad %> usos</li>
+        <% }) %>
+    </ul>
+
+</div>
+
+<%- include("../layout/footer.ejs") %>
+// backend/src/models/atencionModel.js
+
+import { DataTypes } from "sequelize";
+import { sequelize } from "../config/dbConfig.js";
+
+export const Atencion = sequelize.define(
+  "atencion",
+  {
+    id: {
+      type: DataTypes.INTEGER,
+      primaryKey: true,
+      autoIncrement: true
+    },
+
+    cliente: {
+      type: DataTypes.STRING(100),
+      allowNull: false
+    },
+
+    productos: {
+      type: DataTypes.TEXT,
+      allowNull: false
+    },
+
+    servicios: {
+      type: DataTypes.TEXT,
+      allowNull: false
+    },
+
+    profesionalId: {
+      type: DataTypes.INTEGER,
+      allowNull: true
+    },
+
+    estado: {
+      type: DataTypes.ENUM("pendiente", "en_progreso", "finalizado"),
+      defaultValue: "pendiente"
+    },
+
+    creado_en: {
+      type: DataTypes.DATE,
+      defaultValue: DataTypes.NOW
+    }
+  },
+  {
+    tableName: "atenciones",
+    timestamps: false
+  }
+);
+// backend/src/models/usuarioModel.js
+
+// Modelo simple de usuarios para la DB.
+// Incluye admin y profesionales.
+
+import { DataTypes } from "sequelize";
+import { sequelize } from "../config/dbConfig.js";
+
+export const Usuario = sequelize.define(
+  "usuario",
+  {
+    id: {
+      type: DataTypes.INTEGER,
+      primaryKey: true,
+      autoIncrement: true,
+    },
+
+    nombreUsuario: {
+      type: DataTypes.STRING(100),
+      allowNull: false,
+    },
+
+    correo: {
+      type: DataTypes.STRING(100),
+      allowNull: false,
+      unique: true,
+    },
+
+    contrasena: {
+      type: DataTypes.STRING(255),
+      allowNull: false,
+    },
+
+    rol: {
+      type: DataTypes.ENUM("admin", "profesional"),
+      defaultValue: "profesional",
+    },
+
+    activo: {
+      type: DataTypes.BOOLEAN,
+      defaultValue: true,
+    },
+
+    creado_en: {
+      type: DataTypes.DATE,
+      defaultValue: DataTypes.NOW,
+    },
+
+    // para almacenar fotos:
+    fotoUsuario: {
+      type: DataTypes.STRING(255),
+      allowNull: true,
+    },
+  },
+  {
+    tableName: "usuarios",
+    timestamps: false,
+  }
+);
+// backend/src/models/ventaDetalleModel.js
+
+// Modelo simple para detalle de venta.
+// Permite registrar productos y servicios vendidos.
+
+
+import { DataTypes } from "sequelize";
+import { sequelize } from "../config/dbConfig.js";
+import { Venta } from "./ventaModel.js";
+import { Producto } from "./productoModel.js";
+import { Servicio } from "./servicioModel.js";
+
+export const VentaDetalle = sequelize.define(
+  "venta_detalle",
+  {
+    id: {
+      type: DataTypes.INTEGER,
+      primaryKey: true,
+      autoIncrement: true,
+    },
+
+    idVenta: {
+      type: DataTypes.INTEGER,
+      allowNull: false,
+    },
+
+    idProducto: {
+      type: DataTypes.INTEGER,
+      allowNull: true,
+    },
+
+    idServicio: {
+      type: DataTypes.INTEGER,
+      allowNull: true,
+    },
+
+    cantidad: {
+      type: DataTypes.INTEGER,
+      defaultValue: 1,
+    },
+
+    subtotal: {
+      type: DataTypes.DECIMAL(10, 2),
+      allowNull: false,
+    },
+  },
+  {
+    tableName: "venta_detalles",
+    timestamps: false,
+  }
+);
+
+// ===============================
+//   RELACIONES ENTRE MODELOS
+// ===============================
+
+// Venta ↔ VentaDetalle
+Venta.hasMany(VentaDetalle, { foreignKey: "idVenta" });
+VentaDetalle.belongsTo(Venta, { foreignKey: "idVenta" });
+
+// Producto ↔ VentaDetalle
+Producto.hasMany(VentaDetalle, { foreignKey: "idProducto" });
+VentaDetalle.belongsTo(Producto, { foreignKey: "idProducto" });
+
+// Servicio ↔ VentaDetalle
+Servicio.hasMany(VentaDetalle, { foreignKey: "idServicio" });
+VentaDetalle.belongsTo(Servicio, { foreignKey: "idServicio" });
+// backend/src/models/servicioModel.js
+
+// Modelo simple de servicios de la barberia.
+
+import { DataTypes } from "sequelize";
+import { sequelize } from "../config/dbConfig.js";
+
+export const Servicio = sequelize.define(
+  "servicio",
+  {
+    id: {
+      type: DataTypes.INTEGER,
+      primaryKey: true,
+      autoIncrement: true,
+    },
+
+    nombreServicio: {
+      type: DataTypes.STRING(100),
+      allowNull: false,
+    },
+
+    precioBase: {
+      type: DataTypes.DECIMAL(10, 2),
+      allowNull: false,
+    },
+
+    imagen: {
+      type: DataTypes.STRING(255),
+      allowNull: true,
+    },
+
+    activo: {
+      type: DataTypes.BOOLEAN,
+      defaultValue: true,
+    },
+
+    creadoEn: {
+      type: DataTypes.DATE,
+      defaultValue: DataTypes.NOW,
+    },
+  },
+  {
+    tableName: "servicios",
+    timestamps: false,
+  }
+);
+// backend/src/models/ventaModel.js
+
+// Modelo simple de ventas.
+// Cada venta pertenece a un usuario (profesional).
+
+import { DataTypes } from "sequelize";
+import { sequelize } from "../config/dbConfig.js";
+import { Usuario } from "./usuarioModel.js";
+
+export const Venta = sequelize.define(
+  "venta",
+  {
+    id: {
+      type: DataTypes.INTEGER,
+      primaryKey: true,
+      autoIncrement: true,
+    },
+
+    idUsuario: {
+      type: DataTypes.INTEGER,
+      allowNull: false,
+    },
+
+    total: {
+      type: DataTypes.DECIMAL(10, 2),
+      allowNull: false,
+    },
+
+    fecha: {
+      type: DataTypes.DATE,
+      defaultValue: DataTypes.NOW,
+    },
+  },
+  {
+    tableName: "ventas",
+    timestamps: false,
+  }
+);
+
+// Relacion simple
+Venta.belongsTo(Usuario, { foreignKey: "idUsuario" });
+// backend/src/models/productoModel.js
+
+// Modelo simple de productos para la DB.
+// Incluye nombre, precio, imagen y estado activo.
+
+import { DataTypes } from "sequelize";
+import { sequelize } from "../config/dbConfig.js";
+
+export const Producto = sequelize.define(
+  "producto",
+  {
+    id: {
+      type: DataTypes.INTEGER,
+      primaryKey: true,
+      autoIncrement: true,
+    },
+
+    nombreProducto: {
+      type: DataTypes.STRING(100),
+      allowNull: false,
+    },
+
+    categoria: {
+      type: DataTypes.STRING(50),
+      allowNull: false,
+    },
+
+    precio: {
+      type: DataTypes.DECIMAL(10, 2),
+      allowNull: false,
+    },
+
+    stock: {
+      type: DataTypes.INTEGER,
+      defaultValue: 0,
+    },
+
+    imagen: {
+      type: DataTypes.STRING(255),
+      allowNull: true,
+    },
+
+    activo: {
+      type: DataTypes.BOOLEAN,
+      defaultValue: true,
+    },
+
+    creadoEn: {
+      type: DataTypes.DATE,
+      defaultValue: DataTypes.NOW,
+    },
+  },
+  {
+    tableName: "productos",
+    timestamps: false,
+  }
+);
+// backend/src/routes/servicioRoute.js
+
+// Rutas para CRUD simple de servicios.
+
+import express from "express";
+
+import {
+  listarServicios,
+  crearServicio,
+  actualizarServicio,
+  cambiarEstadoServicio
+} from "../controllers/servicioController.js";
+
+import { Servicio } from "../models/servicioModel.js"; // <-- AGREGADO
+
+import { validarSesion } from "../middlewares/sesionMiddleware.js";
+import { validarAccesoAdmin } from "../middlewares/authMiddleware.js";
+
+import { subirImagenMiddleware } from "../middlewares/subirImagenMiddleware.js"; //se activa multer para que pueda subir images
+
+
+const router = express.Router();
+
+
+// Listar servicios
+router.get("/", listarServicios);
+
+// Crear
+router.post(
+  "/",
+  validarSesion,
+  validarAccesoAdmin,
+  subirImagenMiddleware,
+  crearServicio
+);
+
+// Actualizar
+router.put(
+  "/:id",
+  validarSesion,
+  validarAccesoAdmin,
+  actualizarServicio
+);
+
+// Activar / desactivar
+router.patch(
+  "/estado/:id",
+  validarSesion,
+  validarAccesoAdmin,
+  cambiarEstadoServicio
+);
+
+// Eliminar servicio
+router.post(
+  "/eliminar/:id",
+  validarSesion,
+  validarAccesoAdmin,
+  async (req, res) => {
+      try {
+          const id = req.params.id;
+          await Servicio.destroy({ where: { id } });
+          return res.redirect("/admin/servicios");
+      } catch (error) {
+          console.error("Error al eliminar servicio:", error);
+          return res.send("Error interno");
+      }
+  }
+);
+
+// Editar servicio desde el panel admin
+router.post(
+  "/editar/:id",
+  validarSesion,
+  validarAccesoAdmin,
+  subirImagenMiddleware,
+  async (req, res) => {
+    try {
+      const id = req.params.id;
+
+      await Servicio.update(
+        {
+          nombreServicio: req.body.nombreServicio,
+          precioBase: req.body.precioBase
+        },
+        { where: { id } }
+      );
+
+      return res.redirect("/admin/servicios");
+
+    } catch (error) {
+      console.error("Error al editar servicio:", error);
+      return res.send("Error interno");
+    }
+  }
+);
+
+
+
+export default router;
+// backend/src/routes/productoRoute.js
+
+// Rutas para CRUD de productos en el panel admin.
+// Se usa el middleware subirImagenMiddleware para manejo de errores en la carga de imagenes.
+
+import express from "express";
+import {
+  listarProductos,
+  crearProducto,
+  actualizarProducto,
+  cambiarEstadoProducto
+} from "../controllers/productoController.js";
+
+
+import { validarSesion } from "../middlewares/sesionMiddleware.js";
+import { validarAccesoAdmin } from "../middlewares/authMiddleware.js";
+
+import { subirImagenMiddleware } from "../middlewares/subirImagenMiddleware.js";
+
+const router = express.Router();
+
+// Mostrar dashboard de productos
+router.get(
+  "/",
+  validarSesion,
+  validarAccesoAdmin,
+  listarProductos
+);
+
+// Crear producto (vista admin)
+router.post(
+  "/crear",
+  validarSesion,
+  validarAccesoAdmin,
+  subirImagenMiddleware,
+  crearProducto
+);
+
+// Editar producto (vista admin)
+// El archivo de imagen es opcional en editar
+router.post(
+  "/editar/:id",
+  validarSesion,
+  validarAccesoAdmin,
+  subirImagenMiddleware,
+  actualizarProducto 
+);
+
+
+// Activar o desactivar producto (baja logica)
+router.post(
+  "/estado/:id",
+  validarSesion,
+  validarAccesoAdmin,
+  cambiarEstadoProducto
+);
+
+export default router;
+// backend/src/routes/facturaRoute.js
+
+// Ruta simple para generar PDF de factura.
+
+import express from "express";
+import { generarFactura } from "../controllers/facturaController.js";
+import { validarSesion } from "../middlewares/sesionMiddleware.js";
+
+const router = express.Router();
+
+// Descargar PDF de factura
+router.post("/descargar", validarSesion, generarFactura);
+
+export default router;
+// backend/src/routes/publicRoute.js
+
+import express from "express";
+
+import {
+    listarProductosPublic,
+    listarServiciosPublic,
+    listarProfesionalesPublic,
+    crearAtencionPublic
+} from "../controllers/publicController.js";
+
+const router = express.Router();
+
+/* ============================================================
+        PRODUCTOS
+   ============================================================ */
+router.get("/productos", listarProductosPublic);
+
+/* ============================================================
+        SERVICIOS
+   ============================================================ */
+router.get("/servicios", listarServiciosPublic);
+
+/* ============================================================
+        PROFESIONALES ACTIVOS
+   ============================================================ */
+router.get("/profesionales", listarProfesionalesPublic);
+
+/* ============================================================
+   CREAR TICKET / ATENCION
+   ============================================================ */
+router.post("/ticket", crearAtencionPublic);
+
+export default router;
+// backend/src/routes/ventaRoute.js
+
+// Rutas simples para registrar y listar ventas.
+// En un TP este nivel es suficiente.
+
+import express from "express";
+
+import {
+  registrarVenta,
+  listarVentas
+} from "../controllers/ventaController.js";
+
+const router = express.Router();
+
+// Registrar venta
+router.post("/", registrarVenta);
+
+// Listar ventas
+router.get("/", listarVentas);
+
+export default router;
+// backend/src/routes/usuarioRoute.js
+// Rutas para CRUD de usuarios administradores y profesionales.
+// Maneja login, logout y creación de profesionales (panel admin).
+
+import express from "express";
+
+import {
+  listarUsuarios,
+  crearUsuario,
+  editarUsuario,
+  eliminarUsuario,
+  loginUsuario,
+  logoutUsuario
+} from "../controllers/usuarioController.js";
+
+import { validarSesion } from "../middlewares/sesionMiddleware.js";
+import { validarAccesoAdmin } from "../middlewares/authMiddleware.js";
+
+import { subirImagenMiddleware } from "../middlewares/subirImagenMiddleware.js";
+
+const router = express.Router();
+
+// -----------------------------------------------------------
+// LOGIN y LOGOUT
+// -----------------------------------------------------------
+
+router.get("/login", (req, res) => {
+  res.render("usuarios/login");
+});
+
+router.post("/login", loginUsuario);
+
+router.get("/logout", logoutUsuario);
+
+// -----------------------------------------------------------
+// CRUD DE USUARIOS (SOLO ADMIN)
+// -----------------------------------------------------------
+
+// Listar todos los usuarios
+router.get(
+  "/",
+  validarSesion,
+  validarAccesoAdmin,
+  listarUsuarios
+);
+
+// Crear usuario (ADMIN o PROFESIONAL)
+router.post(
+  "/crear",
+  validarSesion,
+  validarAccesoAdmin,
+  subirImagenMiddleware,
+  crearUsuario
+);
+
+// Editar usuario
+router.post(
+  "/editar/:id",
+  validarSesion,
+  validarAccesoAdmin,
+  subirImagenMiddleware,
+  editarUsuario
+);
+
+// Eliminar usuario
+router.post(
+  "/eliminar/:id",
+  validarSesion,
+  validarAccesoAdmin,
+  eliminarUsuario
+);
+
+export default router;
+// backend/src/routes/profesionalRoute.js
+// Panel del profesional - manejo de atenciones reales
+
+import express from "express";
+import { validarSesion } from "../middlewares/sesionMiddleware.js";
+import { validarAccesoProfesional } from "../middlewares/authMiddleware.js";
+
+import {
+    mostrarDashboardProfesional,
+    // mostrarRegistrarAtencion,
+    mostrarEstadisticasProfesional
+} from "../controllers/profesionalController.js";
+
+import {
+    crearAtencion,
+    tomarAtencion,
+    agregarItemsAtencion,
+    finalizarAtencion
+} from "../controllers/atencionController.js";
+
+const router = express.Router();
+
+/* ============================================================
+   DASHBOARD PROFESIONAL
+   ============================================================ */
+router.get(
+    "/dashboard",
+    validarSesion,
+    validarAccesoProfesional,
+    mostrarDashboardProfesional
+);
+
+/* ============================================================
+   FORMULARIO DE NUEVA ATENCION (comentada porque si mas adelante se quiera registrar nuevas ventas se activa)
+   ============================================================ */
+// router.get(
+//     "/registrar",
+//     validarSesion,
+//     validarAccesoProfesional,
+//     mostrarRegistrarAtencion
+// );
+
+/* ============================================================
+   CREAR ATENCION (pendiente)
+   ============================================================ */
+router.post(
+    "/atencion/nueva",
+    validarSesion,
+    validarAccesoProfesional,
+    // crearAtencion
+);
+
+/* ============================================================
+   TOMAR ATENCION
+   ============================================================ */
+router.post(
+    "/atencion/tomar/:id",
+    validarSesion,
+    validarAccesoProfesional,
+    tomarAtencion
+);
+
+/* ============================================================
+   AGREGAR ITEMS (productos o servicios)
+   ============================================================ */
+router.post(
+    "/atencion/agregar/:id",
+    validarSesion,
+    validarAccesoProfesional,
+    agregarItemsAtencion
+);
+
+/* ============================================================
+   FINALIZAR ATENCION → CREA VENTA + DETALLES
+   ============================================================ */
+router.post(
+    "/atencion/finalizar/:id",
+    validarSesion,
+    validarAccesoProfesional,
+    finalizarAtencion
+);
+
+/* ============================================================
+   ESTADISTICAS DEL PROFESIONAL
+   ============================================================ */
+router.get(
+    "/estadisticas",
+    validarSesion,
+    validarAccesoProfesional,
+    mostrarEstadisticasProfesional
+);
+
+export default router;
+// backend/src/routes/adminRoute.js
+
+// Rutas del panel admin con vistas .ejs
+// Estas rutas requieren rol "admin".
+
+import express from "express";
+
+import {
+  mostrarDashboardAdmin,
+  mostrarCrudProductos,
+  mostrarCrudProfesionales,
+  mostrarCrudServicios,
+  mostrarEstadisticasAdmin,
+  crearServicioAdmin
+} from "../controllers/adminController.js";
+
+import { validarSesion } from "../middlewares/sesionMiddleware.js";
+import { validarAccesoAdmin } from "../middlewares/authMiddleware.js";
+
+const router = express.Router();
+
+// ===============================
+// REDIRECCIONAR /admin → dashboard
+// ===============================
+router.get("/", (req, res) => {
+  return res.redirect("/admin/dashboard");
+});
+
+// ===============================
+// DASHBOARD ADMIN
+// ===============================
+router.get(
+  "/dashboard",
+  validarSesion,
+  validarAccesoAdmin,
+  mostrarDashboardAdmin
+);
+
+// ===============================
+// CRUD PRODUCTOS
+// ===============================
+router.get(
+  "/productos",
+  validarSesion,
+  validarAccesoAdmin,
+  mostrarCrudProductos
+);
+
+// ===============================
+// CRUD PROFESIONALES
+// ===============================
+router.get(
+  "/profesionales",
+  validarSesion,
+  validarAccesoAdmin,
+  mostrarCrudProfesionales
+);
+
+// ===============================
+// CRUD SERVICIOS (LISTAR)
+// ===============================
+router.get(
+  "/servicios",
+  validarSesion,
+  validarAccesoAdmin,
+  mostrarCrudServicios
+);
+
+// ===============================
+// CREAR SERVICIO (POST)
+// ===============================
+router.post(
+  "/servicios/crear",
+  validarSesion,
+  validarAccesoAdmin,
+  crearServicioAdmin
+);
+
+// ===============================
+// ESTADISTICAS
+// ===============================
+router.get(
+  "/estadisticas",
+  validarSesion,
+  validarAccesoAdmin,
+  mostrarEstadisticasAdmin
+);
+
+export default router;
+// backend/server.js
+
+// Archivo principal del servidor Express para BarberPoint.
+// Configura middlewares basicos, sesiones, vistas EJS y rutas principales.
+
+import express from "express";
+import session from "express-session";
+import cors from "cors";
+import path from "path";
+import { fileURLToPath } from "url";
+
+// Conexion a la DB
+import { testConnection } from "./src/config/dbConfig.js";
+
+// Rutas
+import adminRoute from "./src/routes/adminRoute.js";
+import usuarioRoute from "./src/routes/usuarioRoute.js";
+import productoRoute from "./src/routes/productoRoute.js";
+import servicioRoute from "./src/routes/servicioRoute.js";
+import ventaRoute from "./src/routes/ventaRoute.js";
+import facturaRoute from "./src/routes/facturaRoute.js";
+import profesionalRoute from "./src/routes/profesionalRoute.js";
+
+import publicRoute from "./src/routes/publicRoute.js";
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+const app = express();
+
+// Middleware para permitir JSON
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+app.use(cors());
+
+//route publica para el frontend
+app.use("/public", publicRoute);
+
+// Configuracion de sesiones simples
+app.use(
+  session({
+    secret: "clave_secreta_tp",
+    resave: false,
+    saveUninitialized: true,
+  })
+);
+
+// Carpeta publica para imagenes
+app.use("/uploads", express.static(path.join(__dirname, "src/uploads")));
+
+// Configurar vistas EJS
+app.set("view engine", "ejs");
+app.set("views", path.join(__dirname, "src/views"));
+
+// Probar conexion a DB
+testConnection();
+
+// Rutas backend API
+app.use("/usuario", usuarioRoute);
+app.use("/api/productos", productoRoute);
+app.use("/api/servicios", servicioRoute);
+app.use("/api/ventas", ventaRoute);
+
+// Rutas panel admin
+app.use("/admin", adminRoute);
+
+// Ruta inicial
+app.get("/", (req, res) => {
+  res.send("BarberPoint API en funcionamiento.");
+});
+
+// Iniciar servidor
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, () => console.log("Servidor iniciado en puerto " + PORT));
+
+// ruta para generar factura en PDF
+app.use("/api/factura", facturaRoute);
+
+// Ruta panel profesional
+app.use("/profesional", profesionalRoute);
