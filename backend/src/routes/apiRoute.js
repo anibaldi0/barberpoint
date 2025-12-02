@@ -44,7 +44,7 @@ router.get("/servicios", async (req, res) => {
 });
 
 /* ============================================================
-   GET /api/profesionales
+   endpoint GET /api/profesionales
    Solo usuarios con rol = "profesional"
    ============================================================ */
 router.get("/profesionales", async (req, res) => {

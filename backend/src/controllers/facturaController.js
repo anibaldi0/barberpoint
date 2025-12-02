@@ -1,6 +1,6 @@
 // backend/src/controllers/facturaController.js
 
-// Generador simple de PDF para factura usando PDFKit.
+// Generador simple de PDF para factura usando pdfkit.
 
 import PDFDocument from "pdfkit";
 

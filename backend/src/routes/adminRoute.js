@@ -20,14 +20,14 @@ import { validarAccesoAdmin } from "../middlewares/authMiddleware.js";
 const router = express.Router();
 
 // ===============================
-// REDIRECCIONAR /admin → dashboard
+// endpoint get REDIRECCIONAR /admin → dashboard
 // ===============================
 router.get("/", (req, res) => {
   return res.redirect("/admin/dashboard");
 });
 
 // ===============================
-// DASHBOARD ADMIN
+// ebdpoint get DASHBOARD ADMIN
 // ===============================
 router.get(
   "/dashboard",
@@ -57,7 +57,7 @@ router.get(
 );
 
 // ===============================
-// CRUD SERVICIOS (LISTAR)
+// endpoint post CRUD SERVICIOS (LISTAR)
 // ===============================
 router.get(
   "/servicios",

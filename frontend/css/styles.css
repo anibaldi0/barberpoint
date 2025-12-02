@@ -1,22 +1,23 @@
 body {
   font-family: Arial, sans-serif;
-  background: #f3f3f3;
+  background: url("/frontend/img/background.jpg");
+  background-size: cover;
   margin: 0;
   padding: 0;
 }
 
 /* =======================
-   HEADER
+         HEADER
 ======================= */
 .header {
-  background: #343a40;
-  color: white;
+  background: rgba(100,94, 94, 0.7);
+  color: rgb(255, 255, 255);
   text-align: center;
   padding: 15px;
 }
 
 /* =======================
-   LAYOUT
+         LAYOUT
 ======================= */
 .container {
   max-width: 900px;
@@ -25,15 +26,23 @@ body {
 }
 
 .panel {
-  background: white;
+  background: rgba(255, 255,255,0.7);
   padding: 20px;
   margin-bottom: 25px;
   border-radius: 10px;
   box-shadow: 0 2px 6px rgba(0,0,0,0.1);
 }
 
-/* =======================
-   GRID DE TARJETAS
+.panel h2 {
+  font-size: 30px;
+}
+
+.panel input {
+  font-size: 30px;
+}
+
+/* =====================
+    GRID DE TARJETAS
 ======================= */
 .grid {
   display: flex;
@@ -42,8 +51,8 @@ body {
 }
 
 .card {
-  width: 160px;
-  background: #fff;
+  width: 175px;
+  background: #91c270;
   padding: 10px;
   border-radius: 8px;
   box-shadow: 0 1px 4px rgba(0,0,0,0.1);
@@ -53,18 +62,18 @@ body {
 }
 
 .card img {
-  width: 50%;
-  height: 120px;
+  width: 75%;
+  height: 200px;
   object-fit: cover;
   border-radius: 6px;
 }
 
 .card.selected {
-  border-color: #28a745;
+  border-color: #ff0000;
 }
 
-/* =======================
-   BOTONES
+/* ===================
+        BOTONES
 ======================= */
 .btn-confirmar,
 .btn-generar {
@@ -97,7 +106,7 @@ body {
 }
 
 /* =======================
-   MENSAJES
+        MENSAJES
 ======================= */
 #mensaje-estado {
   margin-top: 15px;
@@ -106,7 +115,7 @@ body {
 }
 
 /* =======================
-   TICKET VISUAL
+      TICKET VISUAL
 ======================= */
 .ticket-oculto {
   display: none;

@@ -1,5 +1,5 @@
 // =============================
-// CONFIGURACION
+//      CONFIGURACION
 // =============================
 const API = "http://localhost:3000/api";
 
@@ -8,39 +8,82 @@ let selProductos = [];
 let selProfesional = null;
 
 // =============================
-// INICIALIZAR TODO
+//      INICIALIZAR TODO
 // =============================
 document.addEventListener("DOMContentLoaded", () => {
   cargarServicios();
   cargarProductos();
   cargarProfesionales();
 
-  // Escuchamos cambios en el input del cliente
-  document.getElementById("input-cliente").addEventListener("input", validarBoton);
+  document.getElementById("input-cliente")
+    .addEventListener("input", actualizarVistaTicket);
 
-  // Escuchamos click en generar ticket
-  const btnGenerar = document.getElementById("btn-generar");
-  btnGenerar.addEventListener("click", generarTicket);
+  document.getElementById("btn-generar")
+    .addEventListener("click", generarTicket);
 });
 
 
 // ======================================================
-// HABILITAR/DESHABILITAR BOTON
-// - Nombre y al menos un servicio son obligatorios
-// - Productos y profesional son opcionales
+// CALCULAR SUBTOTAL
+// ======================================================
+function calcularSubtotal() {
+  const totalServicios = selServicios.reduce((acc, s) => acc + s.precioBase, 0);
+  const totalProductos = selProductos.reduce((acc, p) => acc + p.precio, 0);
+  return totalServicios + totalProductos;
+}
+
+
+// ======================================================
+// ACTUALIZAR TICKET EN VIVO
+// ======================================================
+function actualizarVistaTicket() {
+  const ticketBox = document.getElementById("ticket-preview");
+  const nombre = document.getElementById("input-cliente").value.trim();
+  const subtotal = calcularSubtotal();
+
+  ticketBox.innerHTML = `
+    <div class="ticket-card">
+      <h3>Ticket previo</h3>
+      
+      <p><strong>Cliente:</strong> ${nombre || "(sin nombre)"}</p>
+      <p><strong>Profesional:</strong> ${selProfesional?.nombreUsuario || "Cualquiera"}</p>
+      
+      <p><strong>Servicios:</strong> ${
+        selServicios.length > 0
+          ? selServicios.map(s => `${s.nombreServicio} ($${s.precioBase})`).join("<br>")
+          : "(ninguno)"
+      }</p>
+
+      <p><strong>Productos:</strong> ${
+        selProductos.length > 0
+          ? selProductos.map(p => `${p.nombreProducto} ($${p.precio})`).join("<br>")
+          : "(ninguno)"
+      }</p>
+
+      <hr>
+      <p><strong>Subtotal:</strong> $${subtotal}</p>
+    </div>
+  `;
+
+  ticketBox.classList.remove("ticket-oculto");
+  validarBoton();
+}
+
+
+// ======================================================
+// HABILITAR / DESHABILITAR BOTON
 // ======================================================
 function validarBoton() {
   const nombre = document.getElementById("input-cliente").value.trim();
   const btn = document.getElementById("btn-generar");
 
-  // Nombre + al menos 1 servicio
   btn.disabled = !(nombre && selServicios.length > 0);
 }
 
+
+
 // ======================================================
-// 1) CARGAR SERVICIOS DESDE API
-//   - Solo 1 servicio por categoria
-//   - Servicio obligatorio
+// 1) CARGAR SERVICIOS – selección única por categoría
 // ======================================================
 async function cargarServicios() {
   try {
@@ -65,29 +108,23 @@ async function cargarServicios() {
       card.addEventListener("click", () => {
         const categoria = serv.categoriaServicio;
 
-        // Si ya estaba seleccionado, lo quitamos
         if (card.classList.contains("selected")) {
           card.classList.remove("selected");
           selServicios = selServicios.filter(s => s.id !== serv.id);
-          validarBoton();
+          actualizarVistaTicket();
           return;
         }
 
-        // Solo 1 servicio por categoria: quitamos otros de esa categoria
         document.querySelectorAll("#lista-servicios .card").forEach(c => {
-          if (c.dataset.cat === categoria) {
-            c.classList.remove("selected");
-          }
+          if (c.dataset.cat === categoria) c.classList.remove("selected");
         });
 
-        // Quitamos servicios de esa categoria del array
         selServicios = selServicios.filter(s => s.categoriaServicio !== categoria);
 
-        // Seleccionamos el nuevo
         card.classList.add("selected");
         selServicios.push(serv);
 
-        validarBoton();
+        actualizarVistaTicket();
       });
 
       cont.appendChild(card);
@@ -98,9 +135,10 @@ async function cargarServicios() {
   }
 }
 
+
+
 // ======================================================
-// 2) CARGAR PRODUCTOS
-//   - Productos opcionales, se pueden elegir varios
+// 2) CARGAR PRODUCTOS – selección única por categoría
 // ======================================================
 async function cargarProductos() {
   try {
@@ -122,18 +160,26 @@ async function cargarProductos() {
         <p>$${prod.precio}</p>
       `;
 
-      // Se pueden elegir o quitar libremente
       card.addEventListener("click", () => {
-        card.classList.toggle("selected");
+        const categoria = prod.categoria;
 
         if (card.classList.contains("selected")) {
-          selProductos.push(prod);
-        } else {
+          card.classList.remove("selected");
           selProductos = selProductos.filter(p => p.id !== prod.id);
+          actualizarVistaTicket();
+          return;
         }
 
-        // Productos no son obligatorios, pero podemos actualizar el boton igual
-        validarBoton();
+        document.querySelectorAll("#lista-productos .card").forEach(c => {
+          if (c.dataset.cat === categoria) c.classList.remove("selected");
+        });
+
+        selProductos = selProductos.filter(p => p.categoria !== categoria);
+
+        card.classList.add("selected");
+        selProductos.push(prod);
+
+        actualizarVistaTicket();
       });
 
       cont.appendChild(card);
@@ -144,10 +190,10 @@ async function cargarProductos() {
   }
 }
 
+
+
 // ======================================================
-// 3) CARGAR PROFESIONALES
-//   - Profesional opcional
-//   - Seleccion unica con deseleccion al volver a clickear
+// 3) CARGAR PROFESIONALES – selección única
 // ======================================================
 async function cargarProfesionales() {
   try {
@@ -166,19 +212,20 @@ async function cargarProfesionales() {
       `;
 
       card.addEventListener("click", () => {
-        // Si ya estaba seleccionado, lo deseleccionamos
         if (card.classList.contains("selected")) {
           card.classList.remove("selected");
           selProfesional = null;
+          actualizarVistaTicket();
           return;
         }
 
-        // Si no, limpiamos otros y seleccionamos este
         document.querySelectorAll("#lista-profesionales .card")
           .forEach(c => c.classList.remove("selected"));
 
         card.classList.add("selected");
         selProfesional = prof;
+
+        actualizarVistaTicket();
       });
 
       cont.appendChild(card);
@@ -189,38 +236,18 @@ async function cargarProfesionales() {
   }
 }
 
+
+
 // ======================================================
-// 4) GENERAR TICKET (visual + backend)
+// 4) GENERAR TICKET – enviar al backend
 // ======================================================
 async function generarTicket() {
   const nombre = document.getElementById("input-cliente").value.trim();
   const estado = document.getElementById("mensaje-estado");
-  const ticketBox = document.getElementById("ticket-preview");
+  const btnGenerar = document.getElementById("btn-generar");
 
-  // Validacion de seguridad por las dudas
-  if (!nombre || selServicios.length === 0) {
-    estado.textContent = "Debes ingresar tu nombre y al menos un servicio.";
-    estado.style.color = "red";
-    return;
-  }
+  btnGenerar.disabled = true;
 
-  // Ticket visual
-  ticketBox.innerHTML = `
-    <div class="ticket-card">
-      <h3>Ticket previo</h3>
-      <p><strong>Cliente:</strong> ${nombre}</p>
-      <p><strong>Profesional:</strong> ${selProfesional?.nombreUsuario || "Cualquiera"}</p>
-      <p><strong>Servicios:</strong> ${selServicios.map(s => s.nombreServicio).join(", ")}</p>
-      <p><strong>Productos:</strong> ${
-        selProductos.length > 0
-          ? selProductos.map(p => p.nombreProducto).join(", ")
-          : "Ninguno"
-      }</p>
-    </div>
-  `;
-  ticketBox.classList.remove("ticket-oculto");
-
-  // Armar body para backend
   const body = {
     cliente: nombre,
     servicios: selServicios.map(s => s.id),
@@ -236,21 +263,43 @@ async function generarTicket() {
     });
 
     const json = await res.json();
-    console.log("Respuesta totem:", json);
 
-    // Si el backend no devuelve ticketId, mostramos error claro
     if (!res.ok || !json.ticketId) {
       estado.textContent = json.error || "No se pudo generar el ticket.";
       estado.style.color = "red";
+      btnGenerar.disabled = false;
       return;
     }
 
-    estado.textContent = "Ticket generado. Numero " + json.ticketId;
+    estado.textContent = "✔ Ticket generado: #" + json.ticketId;
     estado.style.color = "green";
 
+    limpiarTodo();
+
   } catch (error) {
-    console.error("Error al crear ticket:", error);
     estado.textContent = "Error inesperado.";
     estado.style.color = "red";
+    btnGenerar.disabled = false;
   }
+}
+
+
+
+// ======================================================
+// LIMPIAR TODO PARA EL SIGUIENTE CLIENTE
+// ======================================================
+function limpiarTodo() {
+  selServicios = [];
+  selProductos = [];
+  selProfesional = null;
+
+  document.getElementById("input-cliente").value = "";
+
+  document.querySelectorAll(".card").forEach(card =>
+    card.classList.remove("selected")
+  );
+
+  document.getElementById("ticket-preview").classList.add("ticket-oculto");
+
+  document.getElementById("btn-generar").disabled = true;
 }
